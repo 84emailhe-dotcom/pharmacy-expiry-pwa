@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="반품·유효기한 알리미">
+  <rect width="512" height="512" rx="112" fill="#0d6b56"/>
+  <!-- 십자(약국) -->
+  <path d="M216 96h80v120h120v80H296v120h-80V296H96v-80h120z" fill="#fffdf7"/>
+  <!-- 유효기한 점 표시(작은 호박색 점) -->
+  <circle cx="376" cy="136" r="34" fill="#e8b23a"/>
+</svg>
