@@ -785,6 +785,9 @@
   .hmpnotice li{margin-top:2px;overflow-wrap:anywhere}
   .hmpnotice .hmpacts{margin-top:8px}
   .hmpnotice .btn[disabled]{opacity:.55;cursor:progress}
+  /* 수거요청 전 대조에서 목록이 어긋난 경우 — 보내지 않았다는 것을 눈에 띄게 */
+  .hmpnotice.warn{border-color:#d97706;background:#fff7ed}
+  .hmpnotice.warn .hmpn-head{color:#b45309}
 
   /* ---------- status strip / verify ---------- */
   /* 오늘 요약 카드 아래 — 반품 진행중·확정·누락 확인 숫자를 작은 칩으로 모은다 */
@@ -4884,6 +4887,7 @@
       }
       if (rqAct === "retry"){ retQueueRetry(rqId); return; }
       if (rqAct === "cancel"){ rqCancelAsk(rqId); return; }
+      if (rqAct === "delete"){ rqListDeleteAsk(rqId); return; }
     }
     /* PC 화면 전용 — HMP몰 반품신청(미리보기 → 실행)과 월말 수거요청 */
     var hmpBtn = target.closest("[data-hmp-act]");
@@ -6173,6 +6177,8 @@
       acts += '<button class="btn small ghost" type="button" disabled>더샵에서 빼는 중…</button>';
     } else if (requested){
       acts += '<button class="btn small ghost" type="button" data-rq-act="cancel" data-rqid="' + esc(rec.id) + '">반품신청취소</button>';
+      /* 2026-12-14 — HMP몰에서 직접 취소해 이 앱에서 취소가 실패한 건을 목록에서 정리하는 자리 */
+      acts += '<button class="btn small ghost" type="button" data-rq-act="delete" data-rqid="' + esc(rec.id) + '">목록에서 삭제</button>';
     } else if (canceling){
       acts += '<button class="btn small ghost" type="button" disabled>취소 중…</button>';
     } else {
@@ -6309,8 +6315,8 @@
   function hmpNoticeHTML(){
     var n = HMP.notice;
     if (!n) return "";
-    return '<div class="hmpnotice" role="status" aria-live="polite">'
-      + '<div class="hmpn-head">' + esc(n.title || "") + '</div>'
+    return '<div class="hmpnotice' + (n.warn ? ' warn' : '') + '" role="status" aria-live="polite">'
+      + '<div class="hmpn-head">' + esc((n.warn ? "⚠️ " : "") + (n.title || "")) + '</div>'
       + (n.lines && n.lines.length ? '<ul>' + n.lines.map(function(l){ return '<li>' + esc(l) + '</li>'; }).join("") + '</ul>' : '')
       + '<div class="hmpacts">'
       +   (n.action ? '<button class="btn small green" type="button" data-hmp-act="' + esc(n.action) + '"' + (HMP.busy ? ' disabled' : '') + '>' + esc(n.actionLabel || '실행') + '</button>' : '')
@@ -6350,6 +6356,8 @@
       render();
     });
   }
+  /* 수거요청 전 대조 결과가 '다름'인가 — 다르면 수거요청을 보내지 않는다 */
+  function hmpPickupBlocked(mm){ return !!(mm && mm.ok === false); }
   function hmpRunPickup(execute){
     if (!hmpPcMode() || HMP.busy) return;
     HMP.busy = true;
@@ -6364,13 +6372,17 @@
           + (g.amount ? " · " + fmtWon(g.amount) : "");
       });
       if (x && x.missing && x.missing.length) lines.push("화면에 없는 입점업체: " + x.missing.join(", "));
+      var mm = (x && x.mismatch) || null;
+      if (mm && mm.lines && mm.lines.length) lines = (hmpPickupBlocked(mm) ? [] : lines).concat(mm.lines);
       HMP.notice = {
         title: (x && x.message) || (execute ? "수거요청 결과" : "수거요청 미리보기"),
         lines: lines,
-        action: (!execute && x && x.count) ? "pickup-go" : "",
+        warn: hmpPickupBlocked(x && x.mismatch),
+        action: (!execute && x && x.count && !(x && x.blocked)) ? "pickup-go" : "",
         actionLabel: "수거요청 실행 (되돌릴 수 없습니다)"
       };
       if (execute && x && x.ok) toast(x.message || "수거요청을 보냈습니다");
+      if (execute && x && x.blocked) toast("앱 목록과 HMP몰 목록이 달라 수거요청을 보내지 않았습니다");
       hmpTip(execute && x && x.ok ? (x.message || "") : "");
       render();
     }).catch(function(){
@@ -6392,7 +6404,7 @@
        · 끝나면 PC가 deleted:true 로 지워 목록에서 사라지고, 실패하면 requested 로 돌아와
          사유(hmpmallError)를 보여 준다(다시 반품신청취소로 시도할 수 있다).
      ======================================================= */
-  var RQC = { id:"" };
+  var RQC = { id:"", mode:"" };
   function rqCancelDialogHTML(rec){
     var qty = parseInt(rec.qty, 10) || 0;
     return '<span class="rqc-kicker">🏥 HMP몰 반품신청취소</span>'
@@ -6417,6 +6429,7 @@
     if (st === "canceling"){ toast("이미 취소를 진행하고 있습니다"); return; }
     if (st !== "requested"){ toast("HMP몰에 신청한 건만 취소할 수 있습니다"); return; }
     RQC.id = rec.id;
+    RQC.mode = "cancel";
     var card = document.getElementById("rqCancelCard");
     if (card) card.innerHTML = rqCancelDialogHTML(rec);
     var el = rqCancelEl();
@@ -6425,6 +6438,7 @@
   }
   function rqCancelShut(){
     RQC.id = "";
+    RQC.mode = "";
     var el = rqCancelEl();
     if (el){ el.classList.remove("open"); el.setAttribute("aria-hidden", "true"); }
     if (!document.querySelector(".sheet.open, .rsbig.open")) document.body.style.overflow = "";
@@ -6476,9 +6490,69 @@
       if (!pick){ if (t === rqcEl) rqCancelShut(); return; }   /* 창 바깥을 누르면 닫는다 */
       var act = pick.getAttribute("data-rqc");
       var id = RQC.id;
+      var mode = RQC.mode;
       rqCancelShut();
-      if (act === "yes" && id) rqCancelGo(id);
+      if (!id) return;
+      if (act === "yes" && mode === "cancel") rqCancelGo(id);
+      if (act === "del-yes" && mode === "delete") rqListDeleteGo(id);
     });
+  }
+
+  /* =======================================================
+     목록에서 삭제 — HMP몰 신청완료 카드의 '반품신청취소' 옆
+       · 2026-12-14 사용자 요청:
+         "다만 그란닥신을 몰에서 직접 취소한 뒤 앱에서 취소를 누르니 안빠지는 에러가 나는데
+          이럴때 목록에서 삭제 할 수 있는 버튼이 있음 좋겠어. 그리고 재차 확인하고 삭제 가능하게
+          한번더 묻기 기능도"
+       · HMP몰에서 **이미 직접 취소한 건**은 앱에서 반품신청취소를 눌러도 몰에서 찾지 못해 실패한다.
+         그런 건을 앱 목록에서만 정리하는 길이다(몰의 반품신청은 건드리지 않는다).
+       · 한 번 더 묻는 창은 반품신청취소와 같은 #rqCancel 창을 쓴다(브라우저 confirm 은 미니앱에서
+         뜨지 않을 수 있어, 어디서나 뜨는 창을 직접 그린다).
+       · 지우는 값은 기존 '빼기'와 같다 — {deleted:true, updatedAt} 로 남겨 다른 기기(폰·드라이브)의
+         옛 값이 되살아나지 않게 한다.
+     ======================================================= */
+  function rqListDeleteDialogHTML(rec){
+    var qty = parseInt(rec.qty, 10) || 0;
+    return '<span class="rqc-kicker">🏥 HMP몰 반품 대기</span>'
+      + '<h2 id="rqCancelTitle">이 건을 반품 대기 목록에서 삭제할까요?</h2>'
+      + '<dl>'
+      +   '<dt>약품</dt><dd>' + esc(rec.drugName || "") + ' ' + qty + '통</dd>'
+      +   '<dt>도매상</dt><dd>' + esc(rec.wholesaler || "도매상 미기재") + '</dd>'
+      +   '<dt>주문번호</dt><dd>' + esc(rec.hmpmallOrderNo || "—") + '</dd>'
+      +   '<dt>로트</dt><dd>' + esc(rec.lotNo || "—") + '</dd>'
+      + '</dl>'
+      + '<p class="rqc-note">HMP몰에서 이미 직접 취소하셨거나 더 이상 목록에 둘 필요가 없을 때만 삭제하세요. HMP몰 실제 반품신청은 취소되지 않고, 이 앱의 목록에서만 지워집니다.</p>'
+      + '<div class="rqc-acts">'
+      +   '<button class="btn ghost" type="button" data-rqc="del-no">그만두기</button>'
+      +   '<button class="btn danger" type="button" data-rqc="del-yes">목록에서 삭제</button>'
+      + '</div>';
+  }
+  function rqListDeleteAsk(id){
+    var rec = retQueueById(id);
+    if (!rec) return;
+    var st = String(rec.status || "queued");
+    if (st === "canceling"){ toast("취소 중인 건은 끝난 뒤에 정리할 수 있습니다"); return; }
+    if (st !== "requested"){ toast("HMP몰 신청완료 건만 목록에서 삭제할 수 있습니다"); return; }
+    RQC.id = rec.id;
+    RQC.mode = "delete";
+    var card = document.getElementById("rqCancelCard");
+    if (card) card.innerHTML = rqListDeleteDialogHTML(rec);
+    var el = rqCancelEl();
+    if (el){ el.classList.add("open"); el.setAttribute("aria-hidden", "false"); }
+    document.body.style.overflow = "hidden";
+  }
+  function rqListDeleteGo(id){
+    rqCancelShut();                            /* 확인창은 먼저 닫는다 */
+    var rec = store.get("retQueue." + id, null);
+    if (!rec || typeof rec !== "object" || rec.deleted) return;
+    if (String(rec.status || "queued") !== "requested"){ toast("이미 처리된 건입니다"); return; }
+    if (!retQueueRemove(id)) return;           /* {deleted:true, updatedAt} — 목록에서만 지운다 */
+    if (RS.queuedId === id) RS.queuedId = "";
+    render();
+    toast("목록에서 삭제했습니다");
+    if (hmpPcMode()) return;                   /* PC 화면이면 store.set → onStateWrite 로 서버 파일에 적힌다 */
+    var api = pwaSyncApi();
+    if (api){ try { api.sync(); } catch(e){} } /* 폰·PWA 는 올려서 약국 PC·다른 기기에 알린다 */
   }
 
   /* =======================================================
