@@ -2664,6 +2664,7 @@
       return {
         id: "kpi-" + hash(base) + (n ? "-" + n : ""),
         name: kpiNameCell(c[0]), code: c[1], gtin: c[2], lot: c[3],
+        serial: String(c[11] || "").trim(),
         wholesaler: pickName(KPI_DATA.wholesalerNames, c[4]) || "도매상 미기재",
         price: price, qty: qty, bought: c[7], expiry: c[8] || "", pack: packUnitNumber(c[10]),
         cls: "", clsName: pickName(KPI_DATA.classNames, c[9]), manual: false, origin: "kpi"
@@ -2689,6 +2690,7 @@
       return {
         id: "kscan-" + hash(base) + (n ? "-" + n : ""),
         name: kpiNameCell(c[0]), code: c[1], gtin: c[2], lot: c[3],
+        serial: String(c[11] || "").trim(),
         wholesaler: pickName(KPI_DATA.wholesalerNames, c[4]) || "도매상 미기재",
         price: price, qty: qty, bought: c[7], expiry: c[8] || "", pack: packUnitNumber(c[10]),
         cls: "", clsName: pickName(KPI_DATA.classNames, c[9]), manual: false, origin: "kpi-scan"
@@ -5626,8 +5628,20 @@
     if (!parsed) return { rows: out, by: by };
     var gtin = parsed.gtin ? rsNormGtin(parsed.gtin) : "";
     var lot = String(parsed.lot || "").trim();
+    var serial = String(parsed.serial || "").trim();
     var code = rsDigits(parsed.code);
     var query = String(parsed.query || "").trim().toLowerCase();
+    /* 일련번호(AI 21)가 있으면 그 번호가 정확히 같은 사입 건으로 먼저 좁힌다.
+       번호를 안 주는 도매상(row.serial == "")뿐이거나 맞는 번호가 없으면 기존 후보를 그대로 둔다. */
+    function narrowSerial(cands, baseBy){
+      if (!serial || !cands.length) return { rows: cands, by: baseBy };
+      var same = [];
+      for (var j = 0; j < cands.length; j++){
+        if (String(cands[j].serial || "").trim() === serial) same.push(cands[j]);
+      }
+      if (same.length) return { rows: same, by: baseBy + "+일련번호" };
+      return { rows: cands, by: baseBy };
+    }
     if (gtin){
       for (i = 0; i < list.length; i++){ if (rsSameGtin(list[i].gtin, gtin)) out.push(list[i]); }
       if (out.length){
@@ -5638,15 +5652,25 @@
           if (exact.length){ out = exact; by = "표준코드+로트"; }
           else { out = []; by = ""; }
         }
+        if (out.length){
+          var narrowed = narrowSerial(out, by);
+          out = narrowed.rows; by = narrowed.by;
+        }
       }
     }
     if (!gtin && !out.length && code){
       for (i = 0; i < list.length; i++){ if (rsDigits(list[i].code) === code) out.push(list[i]); }
-      if (out.length) by = "약가코드";
+      if (out.length){
+        var byCode = narrowSerial(out, "약가코드");
+        out = byCode.rows; by = byCode.by;
+      }
     }
     if (!gtin && !out.length && lot){
       for (i = 0; i < list.length; i++){ if (String(list[i].lot || "").trim() === lot) out.push(list[i]); }
-      if (out.length) by = "로트";
+      if (out.length){
+        var byLot = narrowSerial(out, "로트");
+        out = byLot.rows; by = byLot.by;
+      }
     }
     if (!out.length && query){
       for (i = 0; i < list.length; i++){ if (String(list[i].name || "").toLowerCase().indexOf(query) >= 0) out.push(list[i]); }
