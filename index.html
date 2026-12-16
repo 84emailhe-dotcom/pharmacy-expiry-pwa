@@ -8697,7 +8697,8 @@
   /* ==========================================================================
      이 기기의 설정·상태
      ========================================================================== */
-  var S = { unlocked: false, syncing: false, started: false, gateMode: "", stamp: "", lastOk: "", lastError: "", pendingPin: "" };
+  var S = { unlocked: false, syncing: false, started: false, gateMode: "", stamp: "", lastOk: "", lastError: "", pendingPin: "",
+            stateStamp: "", stateSig: "" };
 
   function byId(id) { return document.getElementById(id); }
   function lsGet(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
@@ -8975,17 +8976,40 @@
     return true;
   }
 
+  function stateSigOf(doc) {
+    if (!doc) return "";
+    try { return JSON.stringify(doc); } catch (e) { return ""; }
+  }
+
+  /** 합친 뒤 이 원격 state 스탬프·로컬 지문을 기억해 둔다 — 다음에 바뀐 것이 없으면 본문을 안 받는다. */
+  function rememberStateSync(docs, sig) {
+    var stamp = String((docs && (docs.stateStamp || docs.stateBase)) || "");
+    if (!stamp) return;
+    S.stateStamp = stamp;
+    S.stateSig = sig || "";
+  }
+
   function syncOnce(attempt) {
     return fetchRemote().then(function (docs) {
       var applied = applyBundleDoc(docs.bundle);
+      /* 원격 state 스탬프도 로컬 상태 지문도 그대로 — 본문(get)·올리기(put) 모두 생략 */
+      if (docs.stateSkipped) {
+        if (docs.localSig && docs.localSig !== stateSigOf(bridgeExport()) && attempt < 3) {
+          return syncOnce(attempt + 1);            /* 그사이 로컬이 바뀌었다 — 다시 확인 */
+        }
+        return { ok: true, applied: applied, changed: 0, pushed: false, skipped: true };
+      }
       var changed = bridgeMerge(docs.state);
       var local = bridgeExport();
       if (!local) return { ok: true, applied: applied, changed: changed, pushed: false };
+      var sig = stateSigOf(local);
       /* 빈 상태는 올리지 않는다 — 처음 연 폰이 남의 상태를 빈 값으로 덮지 않게 */
       if (!PURE.hasValues(local)) {
+        rememberStateSync(docs, sig);
         return { ok: true, applied: applied, changed: changed, pushed: false };
       }
       if (!PURE.needsPush(local, docs.state)) {
+        rememberStateSync(docs, sig);
         return { ok: true, applied: applied, changed: changed, pushed: false };
       }
       return rpc("pharmacy_sync_put", {
@@ -8998,6 +9022,10 @@
         if (row && row.conflict && attempt < 3) {
           return syncOnce(attempt + 1);              /* 다른 폰이 먼저 저장했다 — 다시 받아 합친다 */
         }
+        if (row && row.ok !== false && !row.conflict) {
+          S.stateStamp = String(row.updated_at || docs.stateStamp || "");
+          S.stateSig = sig;
+        }
         return { ok: true, applied: applied, changed: changed, pushed: true };
       });
     });
@@ -9008,7 +9036,9 @@
    *  1) pharmacy_sync_stamp — 문서별 '마지막 저장 시각'만 작게 받아 본다.
    *  2) 목록(bundle)은 **바뀌었거나 이 폰에 사본이 없거나 화면이 비어 있을 때만** 받는다
    *     (5MB 를 매번 받지 않게).
-   *  3) 사용자 상태(state)는 작으니 늘 받는다(다른 폰이 누른 것을 곧바로 반영).
+   *  3) 사용자 상태(state)도 **원격 스탬프와 로컬 상태 지문이 지난 동기화 때와 같으면 안 받는다**
+   *     — 바뀐 것이 없을 때 상태 JSON(약 200KB)을 5분마다 다시 내려받지 않게(2026-12-17 Egress 절감).
+   *     둘 중 하나라도 바뀌었으면 예전처럼 받아 합치고, 이 폰의 값이 새로우면 올린다.
    *  옛 스키마(stamp 함수 없음)면 예전처럼 둘 다 한 번에 받는다.
    */
   function fetchRemote() {
@@ -9027,12 +9057,16 @@
       var screenEmpty = !counts || !counts.purchases;
       var bundleChanged = !!stamps.bundle &&
         (screenEmpty || stamps.bundle !== (lsGet(K.server) || "") || !hasLocal);
+      var stateStamp = stamps.state ? String(stamps.state) : "";
+      var localSig = stateStamp ? stateSigOf(bridgeExport()) : "";
+      var stateSkipped = !!(stateStamp && localSig && S.stateStamp === stateStamp && S.stateSig === localSig);
       var jobs = [
         bundleChanged ? rpc("pharmacy_sync_get", { p_pin: pharmacyPin(), p_id: "bundle" }) : Promise.resolve(null),
-        stamps.state ? rpc("pharmacy_sync_get", { p_pin: pharmacyPin(), p_id: "state" }) : Promise.resolve(null)
+        (stateStamp && !stateSkipped) ? rpc("pharmacy_sync_get", { p_pin: pharmacyPin(), p_id: "state" }) : Promise.resolve(null)
       ];
       return Promise.all(jobs).then(function (results) {
-        var docs = { bundle: null, state: null, stateBase: "" };
+        var docs = { bundle: null, state: null, stateBase: "", stateStamp: stateStamp,
+                     localSig: localSig, stateSkipped: stateSkipped };
         if (results[0]) {
           var b = PURE.rowsToDocs(results[0]);
           docs.bundle = b.bundle;
@@ -9256,6 +9290,8 @@
     idbDelBundle().catch(function () { });        /* IndexedDB 에 담아 둔 목록도 함께 지운다 */
     S.unlocked = false;
     S.stamp = "";
+    S.stateStamp = "";
+    S.stateSig = "";
     toast("이 폰의 연결 설정을 지웠습니다");
     openGate("setup");
   }
