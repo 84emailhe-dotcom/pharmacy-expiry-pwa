@@ -5683,6 +5683,57 @@
     return { rows: out, by: by };
   }
 
+  /* ---------- 🔖 일련번호(AI 21) → 어느 도매상·주문인지 (로컬 목록이 1순위) ----------
+     약국 PC 서버가 `data/serial_cache.json` 에 HMP몰 온커넥트에서 확인한 일련번호 목록을 들고 있고,
+     화면은 그 목록을 한 번 받아 둔다(/api/hmpmall/serial-cache). 그래서 바코드를 찍는 순간
+     **네트워크 없이** 어느 도매상 상자인지 가를 수 있다(사용자 지시 2026-12-17). */
+  var RS_SERIAL = { loaded: false, loading: false, map: {}, lookupSeq: 0 };
+  var RS_SERIAL_WAIT_MS = 2500;     /* 로컬에 없을 때 온커넥트 역검색을 기다리는 시간 */
+  function rsSerialNorm(v){ return String(v == null ? "" : v).replace(/[^0-9A-Za-z]/g, "").toUpperCase(); }
+  function rsSerialSetCache(map){ RS_SERIAL.map = map || {}; RS_SERIAL.loaded = true; }
+  /* 번호 하나로 로컬 목록을 찾는다 — 원문 → 뒤 8자리 → 앞뒤가 겹치는 번호
+     (HMP몰은 `로트번호+8자리`(05088300006421), 바코드는 더 짧은 번호만 담기도 한다) */
+  function rsSerialFromCache(serial){
+    var key = rsSerialNorm(serial);
+    if (!key) return null;
+    var m = RS_SERIAL.map || {};
+    if (m[key]) return m[key];
+    if (key.length >= 8 && m[key.slice(-8)]) return m[key.slice(-8)];
+    if (key.length < 8) return null;
+    for (var k in m){
+      if (!Object.prototype.hasOwnProperty.call(m, k)) continue;
+      var short = Math.min(k.length, key.length);
+      if (short < 8) continue;
+      if (k.slice(-short) === key.slice(-short)) return m[k];
+    }
+    return null;
+  }
+  /* 도매상 이름이 같은 곳인가 — 법인격·지점 표기가 조금 달라도 같은 곳으로 본다 */
+  function rsWsSame(a, b){
+    var ka = rsWsKeys(a), kb = rsWsKeys(b);
+    if (!ka.length || !kb.length) return false;
+    for (var i = 0; i < ka.length; i++){
+      for (var j = 0; j < kb.length; j++){
+        if (ka[i] === kb[j]) return true;
+        if (ka[i].length >= 3 && kb[j].length >= 3
+            && (ka[i].indexOf(kb[j]) >= 0 || kb[j].indexOf(ka[i]) >= 0)) return true;
+      }
+    }
+    return false;
+  }
+  /* 일련번호가 가리키는 도매상만 1순위로 좁힌다 — 후보에 그 도매상 줄이 없으면 그대로 둔다 */
+  function rsSerialNarrow(rows, serial, hit){
+    var list = rows || [];
+    var name = (hit && hit.wholesaler) || "";
+    if (!list.length || !name) return { rows: list, narrowed: false, wholesaler: name };
+    var same = [];
+    for (var i = 0; i < list.length; i++){
+      if (rsWsSame(list[i].wholesaler, name)) same.push(list[i]);
+    }
+    if (!same.length) return { rows: list, narrowed: false, wholesaler: name };
+    return { rows: same, narrowed: true, wholesaler: name };
+  }
+
   /* 도매상이 저절로 정해지는가 — 사입 건이 하나뿐이거나 모두 같은 도매상이면 그 최근 건으로 바로 간다.
      여러 도매상이 섞여 있으면 "" — 사람이 골라야 한다(그릇을 잘못 고르면 되돌릴 수 없다). */
   function rsAutoPick(rows){
@@ -6163,19 +6214,31 @@
     render(); renderSummary();
     toast("약국 PC가 켜져 있으면 더샵 장바구니에서 뺍니다");
   }
-  /* 담긴 반품과 맞는 심평원 반품 보고 — 약(표준코드·약가코드)이 같고, 로트가 있으면 로트까지 */
-  function retQueueReport(rec){
-    if (!rec) return null;
+  /* 담긴 반품과 맞는 심평원 반품 보고 — 약(표준코드·약가코드)이 같고, 로트가 있으면 로트까지.
+     **보고일이 사입일보다 앞서면 이 재고의 반품일 수 없다.** 같은 로트를 다시 사입한 재고를
+     찍었을 때 지난 반품 보고와 맞아 방금 담은 건이 곧바로 확정·삭제되던 문제(2026-12-17
+     아모크라듀오정500mg 로트 114 — 2026-10-02 사입분 보고 2026-10-27, 2026-11-18 다시 사입).
+     사입 건과 보고를 맞출 때 쓰는 reportForPurchase 와 같은 규칙이다. */
+  function retQueueReportMatch(cand){
+    if (!cand) return null;
+    var bought = String(cand.purchasedOn || "");
     var reps = kretItems(), best = null;
     for (var i = 0; i < reps.length; i++){
       var r = reps[i];
-      var sameProd = (rec.gtin && r.gtin && rsSameGtin(r.gtin, rec.gtin)) ||
-                     (rec.drugCode && rsDigits(r.code) === rsDigits(rec.drugCode));
+      var sameProd = (cand.gtin && r.gtin && rsSameGtin(r.gtin, cand.gtin)) ||
+                     (cand.drugCode && rsDigits(r.code) === rsDigits(cand.drugCode));
       if (!sameProd) continue;
-      if (rec.lotNo && String(r.lot || "").trim() !== String(rec.lotNo).trim()) continue;
-      if (!best || String(r.returnedOn || "") > String(best.returnedOn || "")) best = r;
+      if (cand.lotNo && String(r.lot || "").trim() !== String(cand.lotNo).trim()) continue;
+      var returnedOn = String(r.returnedOn || "");
+      if (bought && returnedOn && returnedOn < bought) continue;   /* 사입 전 보고 — 이 재고의 반품이 아니다 */
+      if (!best || returnedOn > String(best.returnedOn || "")) best = r;
     }
     return best;
+  }
+  /* 담긴 반품(retQueue) 한 건과 맞는 보고 — 위 규칙 그대로 */
+  function retQueueReport(rec){
+    if (!rec) return null;
+    return retQueueReportMatch(rec);
   }
 
   function retQueueItemHTML(rec){
@@ -6586,13 +6649,29 @@
          사입 건을 verified 로 바꾸고 반품 대기에서 정리한다(수동 확인 버튼 없음).
        · 취소 중(canceling)인 건은 건드리지 않는다 — 취소와 확정이 엇갈리지 않게.
      ======================================================= */
+  /* 사입 건만 ✅ 심평원 확정으로 적는다(대기열은 건드리지 않는다) */
+  function retQueueVerifyItem(srcId, rep){
+    var item = srcId ? itemById(srcId) : null;
+    if (!item) return null;
+    patchState(item.id, { returnStatus:"verified", returned:true,
+      sentOn: item.sentOn || (rep && rep.returnedOn) || isoOfOffset(0),
+      verifiedOn: (rep && rep.returnedOn) || isoOfOffset(0), reportNo: (rep && rep.reportNo) || "",
+      returnedAt:null, queued:false, suppressAutoVerify:false });
+    return item;
+  }
+  /* 방금 찍은 건이 저절로 확정될 때 팝업에 그대로 보여 줄 안내 */
+  function rsVerifiedOutcome(rec, rep){
+    var when = (rep && rep.returnedOn) ? fmtDate(rep.returnedOn) : "";
+    var name = (rec && rec.drugName) ? String(rec.drugName) + " — " : "";
+    return { tone:"ok", title:"✅ 심평원 반품 보고와 맞아 확정",
+      text: name + (when ? when + " 반품 보고에 있는" : "심평원 반품 보고에 있는")
+        + " 사입 건입니다 — HMP몰에 새로 신청하지 않습니다" };
+  }
   function retQueueVerify(rec, rep){
-    var item = rec.srcId ? itemById(rec.srcId) : null;
-    if (item){
-      patchState(item.id, { returnStatus:"verified", returned:true,
-        sentOn: item.sentOn || rep.returnedOn || isoOfOffset(0),
-        verifiedOn: rep.returnedOn || isoOfOffset(0), reportNo: rep.reportNo || "", returnedAt:null,
-        queued:false, suppressAutoVerify:false });
+    retQueueVerifyItem(rec.srcId, rep);
+    /* 방금 찍어 담은 건이면 팝업이 '확인 대기'로 되돌아가지 않고 확정을 보여 주게 남긴다 */
+    if (typeof RS !== "undefined" && RS && RS.queuedId && RS.queuedId === rec.id){
+      RS.outcome = rsVerifiedOutcome(rec, rep);
     }
     retQueueRemove(rec.id);
     return true;
@@ -6616,7 +6695,8 @@
      반품 스캔 시트 — 열기 · 카메라 · 사진 · 조회 · 담기
      ======================================================= */
   var RS = { parsed:null, rows:[], by:"", pick:"", qty:1, stream:null, timer:null, detector:null,
-             queuedId:"", rec:null, busy:false, sig:"", poll:null, bigOpen:false };
+             queuedId:"", rec:null, busy:false, sig:"", poll:null, bigOpen:false,
+             serialHit:null, serialPending:false, serialTimer:0, outcome:null };
 
   function rsEl(id){ return document.getElementById(id); }
   function rsNotice(msg){
@@ -6986,6 +7066,23 @@
       + '<span class="ws">' + esc(row.wholesaler || "도매상 미기재") + '</span>'
       + '<span class="meta">' + meta.join(" · ") + '</span></button>';
   }
+  /* 팝업에 한 줄로 붙는 일련번호 안내 — 로컬 목록/온커넥트에서 확인한 도매상, 아니면 확인 중 */
+  function rsSerialLineHTML(){
+    var serial = (RS.parsed && RS.parsed.serial) || "";
+    if (!serial) return "";
+    var hit = RS.serialHit;
+    if (hit && hit.wholesaler){
+      var from = (hit.source === "cache") ? "저장된 목록" : "HMP몰 확인";
+      return '<p class="hint" style="margin-top:6px">🔖 일련번호 <b>' + esc(serial) + '</b> → <b>'
+        + esc(hit.wholesaler) + '</b> <span class="exmeta">(' + esc(from)
+        + (hit.orderNo ? ' · 주문 ' + esc(hit.orderNo) : '') + ')</span></p>';
+    }
+    if (RS.serialPending){
+      return '<p class="hint" style="margin-top:6px">🔖 일련번호 <b>' + esc(serial)
+        + '</b> — HMP몰에서 어느 도매상 상자인지 확인 중…</p>';
+    }
+    return '';
+  }
   function rsBigHTML(){
     var rows = RS.rows || [];
     if (!rows.length) return "";
@@ -7002,14 +7099,16 @@
         + '<span class="rsbig-kicker">🏭 어느 도매상에서 들어왔나요?</span>'
         + '<h2 class="rsbig-title">도매상을 고르면 그 자리에서 신청합니다</h2>'
         + '<p class="hint" style="margin-top:6px">' + esc(rows[0].name || "") + packUnitHTML(rows)
-        + ' · 사입 ' + rows.length + '건이 여러 도매상으로 나뉘어 있습니다.</p></div>'
+        + ' · 사입 ' + rows.length + '건이 여러 도매상으로 나뉘어 있습니다.</p>'
+        + rsSerialLineHTML() + '</div>'
         + '<div>' + shown.map(rsPickCardHTML).join("") + '</div>'
         + '<div class="rsbig-acts"><button class="btn ghost" type="button" data-rsbig="close">닫기</button></div>';
     }
     var row = rsRowById(RS.pick) || rows[0];
     var rec = RS.rec || null;
     var direct = RS.queuedId ? retDirectByQueue(RS.queuedId) : null;
-    var st = direct ? rdDirectStatus(direct) : rsBigStatus(rec, RS.busy, row.wholesaler);
+    var st = direct ? rdDirectStatus(direct)
+                   : (RS.outcome || rsBigStatus(rec, RS.busy, row.wholesaler));
     var pack = packUnitOf(row);
     var qty = Math.max(1, parseInt(RS.qty, 10) || 1);
     var cap = rsQtyCap();
@@ -7020,13 +7119,15 @@
     meta.push('<dt>사입수량</dt><dd>' + (parseInt(row.qty, 10) || 0) + '통</dd>');
     if (row.price) meta.push('<dt>단가</dt><dd>' + fmtWon(row.price) + '</dd>');
     if (rec && rec.hmpmallOrderNo) meta.push('<dt>HMP몰 주문</dt><dd>' + esc(rec.hmpmallOrderNo) + '</dd>');
-    var locked = !!direct || !!(rec && (String(rec.status || "queued") !== "queued" || rec.hmpmallTriedAt));
+    var locked = !!direct || !!RS.outcome
+                 || !!(rec && (String(rec.status || "queued") !== "queued" || rec.hmpmallTriedAt));
     return '<div class="rsbig-head">'
       + '<span class="rsbig-kicker">🏭 어느 도매상에서 들어왔나요?</span>'
       + '<div class="rsbig-ws' + (row.wholesaler ? "" : " none") + '" id="rsBigWs">'
       +   esc(row.wholesaler || "도매상 미기재") + '</div>'
       + '<div class="rsbig-drug">' + esc(row.name || "")
       +   (pack > 1 ? '<span class="pack">' + pack + 'T</span>' : '') + '</div>'
+      + rsSerialLineHTML()
       + '</div>'
       + '<dl class="rsbig-meta">' + meta.join("") + '</dl>'
       + '<div class="rsbig-qty"><span class="lbl">완통 반품 수량</span>'
@@ -7064,6 +7165,7 @@
     var direct = RS.queuedId ? retDirectByQueue(RS.queuedId) : null;
     return [RS.pick, RS.qty, RS.busy ? 1 : 0, String(rec.status || ""), String(rec.hmpmallError || ""),
             String(rec.hmpmallOrderNo || ""), String(rec.theshopCartSeq || ""), String(rec.theshopError || ""),
+            String(RS.outcome ? RS.outcome.title : ""),
             direct ? "D" : "", direct ? String(direct.updatedAt || "") : "", RS.rows.length].join("|");
   }
   function rsQtyCap(){
@@ -7098,7 +7200,7 @@
     var html = "";
     if (RS.rows.length){
       var row = rsRowById(RS.pick) || RS.rows[0];
-      var st = rsBigStatus(RS.rec, RS.busy, row.wholesaler);
+      var st = RS.outcome || rsBigStatus(RS.rec, RS.busy, row.wholesaler);
       html = rsDrugHTML() + rsModeBadgeHTML()
         + '<div class="retq-item" style="border-left-color:var(--green);margin-top:10px">'
         +   '<div class="rq-sub">🏭 <b>' + esc(row.wholesaler || "도매상 미기재") + '</b> · '
@@ -7134,12 +7236,33 @@
     RS.parsed = parsed;
     RS.rows = found.rows;
     RS.by = found.by;
+    /* 🔖 일련번호(AI 21)가 있으면 **로컬 목록부터** — 있으면 네트워크 없이 도매상이 바로 정해진다.
+       없으면 PC 화면에서만 온커넥트 역검색을 뒤에서 걸어 둔다(화면은 먼저 그대로 뜨다). */
+    if (RS.serialTimer){ clearTimeout(RS.serialTimer); RS.serialTimer = 0; }
+    RS.serialHit = null;
+    RS.serialPending = false;
+    if (parsed && parsed.serial && RS.rows.length){
+      var cached = rsSerialFromCache(parsed.serial);
+      if (cached){
+        var narrowed = rsSerialNarrow(RS.rows, parsed.serial, cached);
+        if (narrowed.narrowed){
+          RS.rows = narrowed.rows;
+          RS.by = (RS.by ? RS.by + " · " : "") + "HMP몰 일련번호";
+          RS.serialHit = cached;
+        }
+      } else if (hmpPcMode()){
+        RS.serialPending = true;
+        RS_SERIAL.lookupSeq += 1;
+        rsSerialLookup(parsed, RS_SERIAL.lookupSeq);
+      }
+    }
     RS.pick = "";
     RS.qty = 1;
     RS.queuedId = "";
     RS.rec = null;
     RS.busy = false;
     RS.sig = "";
+    RS.outcome = null;
     rsPollStop();
     if (input) input.value = "";      /* 다음 바코드를 그대로 받도록 입력칸을 비운다 */
     if (parsedBox){
@@ -7162,12 +7285,23 @@
     RS.rec = null;
     RS.busy = false;
     RS.sig = "";
+    RS.outcome = null;
     if (pick){
       rsQueueScan();                     /* 찍자마자 담고 → HMP몰 반품신청까지 */
     } else {
       rsRender();
       rsBigRender();                     /* 어느 도매상인지 큰 카드로 고르게 한다 */
       rsFocusInput();
+      /* 일련번호를 확인하는 중이면 잠깐 기다렸다가 고르게 한다 — 그 사이 결과가 오면
+         rsSerialApply 가 좁혀서 바로 진행한다(기다림이 길어도 2.5초 뒤에는 그대로 고르게 된다) */
+      if (RS.serialPending && !RS.serialTimer){
+        RS.serialTimer = setTimeout(function(){
+          RS.serialTimer = 0;
+          if (!RS.serialPending) return;
+          RS.serialPending = false;
+          if (!RS.queuedId) rsBigRender();
+        }, RS_SERIAL_WAIT_MS);
+      }
     }
   }
   function rsQueueId(rec){
@@ -7179,6 +7313,20 @@
     var row = rsRowById(RS.pick);
     if (!row){ rsBigRender(); return; }
     if (RS.queuedId){ rsBigRender(); return; }        /* 이번 스캔은 이미 담았다 */
+    /* 이 사입 건의 반품이 이미 심평원 반품 보고에 있으면(보고일 ≥ 사입일) 몰에 다시 신청하지
+       않고 확정으로 정리한다 — 담았다가 곧바로 지우면 팝업이 '확인 대기'에 멈춘 것처럼 보인다 */
+    var landed = retQueueReportMatch({ gtin: row.gtin || "", drugCode: row.code || "",
+      lotNo: row.lot || "", purchasedOn: row.bought || "" });
+    if (landed){
+      RS.outcome = rsVerifiedOutcome({ drugName: row.name || "" }, landed);
+      retQueueVerifyItem(row.id, landed);
+      renderSummary();
+      if (ui.tab === "sent") render();
+      rsRender();
+      rsBigRender();
+      return;
+    }
+    RS.outcome = null;
     var cap = Math.max(1, parseInt(row.qty, 10) || 1);
     var qty = Math.min(Math.max(1, parseInt(RS.qty, 10) || 1), cap);
     var stamp = nowStamp();
@@ -7235,6 +7383,13 @@
   function rsOneStep(){
     var id = RS.queuedId;
     if (!id) return;
+    var queued = store.get("retQueue." + id, null);
+    if (!queued || typeof queued !== "object" || queued.deleted){
+      /* 그사이 저절로 정리된 건은 몰에 신청하지 않는다 — 같은 반품이 두 번 나가지 않게 */
+      RS.busy = false; RS.sig = "";
+      if (!RS.outcome) RS.outcome = rsGoneOutcome(id, queued);
+      rsRender(); rsBigRender(); return;
+    }
     if (hmpPcMode()){
       RS.busy = true;
       RS.sig = "";
@@ -7313,6 +7468,63 @@
     toast("다시 시도 대기로 바꿨습니다");
   }
 
+  /* ---------- 🔖 일련번호 목록 불러오기 · 온커넥트 역검색 ---------- */
+  /* 약국 PC 서버가 들고 있는 `data/serial_cache.json` 을 한 번 받아 둔다(0.01초 매칭용) */
+  function rsSerialCacheLoad(force){
+    if (!hmpPcMode()) return;
+    if (RS_SERIAL.loading || (RS_SERIAL.loaded && !force)) return;
+    RS_SERIAL.loading = true;
+    try {
+      fetch("/api/hmpmall/serial-cache", { cache: "no-store" })
+        .then(function(r){ return r.json(); })
+        .then(function(x){
+          RS_SERIAL.loading = false;
+          if (x && x.serials) rsSerialSetCache(x.serials);
+        })
+        .catch(function(){ RS_SERIAL.loading = false; });
+    } catch(e){ RS_SERIAL.loading = false; }
+  }
+  /* 로컬에 없는 번호만 온커넥트에 물어본다 — 결과는 서버가 캐시에 적고, 화면은 바로 반영한다 */
+  function rsSerialLookup(parsed, seq){
+    var serial = parsed && parsed.serial;
+    if (!serial) return;
+    try {
+      fetch("/api/hmpmall/serial-lookup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Local-Confirm": "hmpmall" },
+        body: JSON.stringify({ serial: serial, lot_no: (parsed && parsed.lot) || "" })
+      }).then(function(r){ return r.json(); }).then(function(x){
+        if (seq !== RS_SERIAL.lookupSeq) return;      /* 그 사이 다른 약을 찍었다 */
+        rsSerialApply(x, parsed);
+      }).catch(function(){
+        if (seq !== RS_SERIAL.lookupSeq) return;
+        RS.serialPending = false;
+      });
+    } catch(e){ RS.serialPending = false; }
+  }
+  /* 역검색 결과 반영 — 일치하는 도매상만 남기고 1순위로 진행한다(0건이면 로트 후보 그대로) */
+  function rsSerialApply(x, parsed){
+    RS.serialPending = false;
+    var matches = (x && x.matches) || [];
+    if (!matches.length){ if (!RS.queuedId) rsBigRender(); return; }
+    var first = matches[0] || {};
+    var hit = { wholesaler: first.wholesaler || "", orderNo: first.orderNo || "",
+                lotNo: first.lotNo || "", source: (x && x.source) || "hmpmall" };
+    var key = rsSerialNorm(parsed && parsed.serial);
+    if (key) RS_SERIAL.map[key] = hit;               /* 다음 스캔부터는 로컬에서 바로 */
+    RS.serialHit = hit;
+    var narrowed = rsSerialNarrow(RS.rows, parsed && parsed.serial, hit);
+    if (narrowed.narrowed){
+      RS.rows = narrowed.rows;
+      RS.by = (String(RS.by || "").indexOf("HMP몰 일련번호") >= 0)
+        ? RS.by : ((RS.by ? RS.by + " · " : "") + "HMP몰 일련번호");
+      if (!RS.queuedId){
+        rsStartScan();                               /* 좁힌 후보로 다시 고르기·담기 */
+        return;
+      }
+    }
+    rsBigRender();
+  }
   function rsPostScan(id){
     var rec = store.get("retQueue." + id, null);
     if (!rec) return;
@@ -7352,11 +7564,25 @@
       }
     }, every);
   }
+  /* 담아 둔 건이 대기열에서 사라졌을 때 — 무엇이 되었는지 화면에 그대로 남긴다.
+     새 기록이 없으면 팝업이 'HMP몰 확인 대기'로 되돌아가 멈춘 것처럼 보이던 자리(2026-12-17). */
+  function rsGoneOutcome(id, rec){
+    var rep = (rec && typeof rec === "object") ? retQueueReport(rec) : null;
+    if (rep) return rsVerifiedOutcome(rec, rep);
+    return { tone:"wait", title:"반품 대기에서 빠진 건입니다",
+      text:"이미 정리된 건이라 HMP몰에 새로 신청하지 않았습니다 — 다시 담으려면 같은 바코드를 한 번 더 찍어 주세요" };
+  }
   function rsAfterPoll(id){
     var rec = store.get("retQueue." + id, null);
     if (!rec || typeof rec !== "object" || rec.deleted){
       rsPollStop(); RS.busy = false; RS.sig = "";
-      if (retDirectByQueue(id)) toast("HMP몰·더샵 모두 이 약(로트)을 반품신청할 수 없습니다 — 사입 도매상에 직접 반품하세요");
+      var direct = retDirectByQueue(id);
+      if (direct){
+        toast("HMP몰·더샵 모두 이 약(로트)을 반품신청할 수 없습니다 — 사입 도매상에 직접 반품하세요");
+      } else if (!RS.outcome){
+        RS.outcome = rsGoneOutcome(id, rec);
+      }
+      rsRender();                   /* 카메라 아래 결과 줄도 같은 안내로 바꾼다 */
       rsBigRender(); return;
     }
     RS.rec = rec;
@@ -7372,9 +7598,12 @@
   }
   function rsOpen(){
     RS.parsed = null; RS.rows = []; RS.by = ""; RS.pick = ""; RS.qty = 1;
-    RS.queuedId = ""; RS.rec = null; RS.busy = false; RS.sig = "";
+    RS.queuedId = ""; RS.rec = null; RS.busy = false; RS.sig = ""; RS.outcome = null;
+    RS.serialHit = null; RS.serialPending = false;
+    if (RS.serialTimer){ clearTimeout(RS.serialTimer); RS.serialTimer = 0; }
     rsPollStop();
     rsBigClose();
+    rsSerialCacheLoad();          /* 일련번호 목록을 미리 받아 둔다 — 찍는 순간 0.01초 매칭 */
     var input = rsEl("rsInput");
     if (input) input.value = "";
     var parsedBox = rsEl("rsParsed");
@@ -7453,6 +7682,7 @@
         RS.rec = null;
         RS.busy = false;
         RS.sig = "";
+        RS.outcome = null;
         rsQueueScan();
         rsFocusInput();
         return;
@@ -7465,7 +7695,7 @@
       if (act === "repick"){
         /* 잘못 담았으면 방금 담은 건을 빼고 도매상 고르기로 되돌린다 */
         if (RS.queuedId) retQueueRemove(RS.queuedId);
-        RS.queuedId = ""; RS.rec = null; RS.pick = ""; RS.busy = false; RS.sig = "";
+        RS.queuedId = ""; RS.rec = null; RS.pick = ""; RS.busy = false; RS.sig = ""; RS.outcome = null;
         rsPollStop();
         renderSummary();
         if (ui.tab === "sent") render();
