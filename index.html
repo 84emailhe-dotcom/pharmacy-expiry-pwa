@@ -5622,25 +5622,69 @@
     return out;
   }
 
-  /* 해석한 값으로 사입내역(제품 하나의 사입 건들)을 찾는다 — 로트까지 같으면 그것부터 */
+  /* 이미 반품이 끝난 사입 건인가 — 로트 2차 폴백 후보에서 뺀다(2026-12-18 사용자 지시).
+     · 사용자가 반품 보냄·심평원 확정으로 정리한 건(item 상태: sent/verified, verifiedOn)
+     · 심평원 반품 보고에 이미 올라간 건(보고일 ≥ 사입일) — 상태를 아직 안 바꾼 과거 건도 있다
+     2026-12-18 아모크라듀오정500mg 로트 115 — 2026-11-16 광주태전 사입분은 12-01 반품 보고로
+     이미 끝난 건인데 로트만 같아 그 카드가 떴다. 정작 찍은 상자는 12-17 백제약품 새 사입분이라
+     심평원에 아직 안 올라와 목록에 없었다. 끝난 건을 다시 띄우면 엉뚱한 도매상으로 신청하는
+     것처럼 보이므로, 활성 후보에서 빼고 '심평원 등록 전일 수 있다'고 안내만 한다. */
+  function rsAlreadyReturned(row){
+    if (!row) return false;
+    if (row.returned === true || row.isSent === true || row.isVerified === true) return true;
+    if (row.verifiedOn) return true;
+    if (row.returnStatus && String(row.returnStatus) !== "active") return true;
+    /* 화면 없이 이 함수만 떼어 시험할 때(stateOf·retQueueReportMatch 가 없는 문맥)는 넘어간다 */
+    var st = (row.id && typeof stateOf === "function") ? (stateOf(row.id) || {}) : {};
+    if (st.returned === true || st.verifiedOn) return true;
+    if (st.returnStatus && String(st.returnStatus) !== "active") return true;
+    if (typeof retQueueReportMatch !== "function") return false;
+    return !!retQueueReportMatch({ gtin: row.gtin || "", drugCode: row.code || "",
+                                   lotNo: row.lot || "", purchasedOn: row.bought || "" });
+  }
+  /* 안내에 함께 보여 줄 한 줄 — 그 과거 건이 어떻게 끝났나 */
+  function rsReturnedLabel(row){
+    var st = (row && row.id && typeof stateOf === "function") ? (stateOf(row.id) || {}) : {};
+    var status = String((row && row.returnStatus) || st.returnStatus || "");
+    if (status === "verified" || (row && row.verifiedOn) || st.verifiedOn) return "심평원 확정";
+    if (status === "sent") return "반품 보냄";
+    var rep = (typeof retQueueReportMatch === "function")
+      ? retQueueReportMatch({ gtin: (row && row.gtin) || "", drugCode: (row && row.code) || "",
+                              lotNo: (row && row.lot) || "", purchasedOn: (row && row.bought) || "" })
+      : null;
+    return rep ? ("심평원 반품 보고" + (rep.returnedOn ? " " + fmtDate(rep.returnedOn) : "")) : "반품 완료";
+  }
+
+  /* 해석한 값으로 사입내역(제품 하나의 사입 건들)을 찾는다 — 로트까지 같으면 그것부터.
+     일련번호 1순위 → 로트 2차 폴백. 2차 폴백에서는 이미 반품이 끝난 과거 건을 후보에서 빼고
+     (`past` 에 모아 둔다), 활성이 하나도 안 남으면 화면이 `past` 로 안내만 띄운다. */
   function rsMatchPurchases(parsed, rows){
-    var list = rows || [], out = [], by = "", i;
-    if (!parsed) return { rows: out, by: by };
+    var list = rows || [], out = [], by = "", past = [], i;
+    if (!parsed) return { rows: out, by: by, past: past };
     var gtin = parsed.gtin ? rsNormGtin(parsed.gtin) : "";
     var lot = String(parsed.lot || "").trim();
     var serial = String(parsed.serial || "").trim();
     var code = rsDigits(parsed.code);
     var query = String(parsed.query || "").trim().toLowerCase();
-    /* 일련번호(AI 21)가 있으면 그 번호가 정확히 같은 사입 건으로 먼저 좁힌다.
+    /* 일련번호(AI 21)가 있으면 그 번호가 정확히 같은 사입 건으로 먼저 좁힌다 — 1순위(그대로).
        번호를 안 주는 도매상(row.serial == "")뿐이거나 맞는 번호가 없으면 기존 후보를 그대로 둔다. */
     function narrowSerial(cands, baseBy){
-      if (!serial || !cands.length) return { rows: cands, by: baseBy };
+      if (!serial || !cands.length) return { rows: cands, by: baseBy, serial: false };
       var same = [];
       for (var j = 0; j < cands.length; j++){
         if (String(cands[j].serial || "").trim() === serial) same.push(cands[j]);
       }
-      if (same.length) return { rows: same, by: baseBy + "+일련번호" };
-      return { rows: cands, by: baseBy };
+      if (same.length) return { rows: same, by: baseBy + "+일련번호", serial: true };
+      return { rows: cands, by: baseBy, serial: false };
+    }
+    /* 2차 폴백 후보에서 이미 반품이 끝난 건을 뺀다 — 뺀 건은 `past` 에 모아 안내에 쓴다 */
+    function dropReturned(cands){
+      var keep = [];
+      for (var k = 0; k < cands.length; k++){
+        if (rsAlreadyReturned(cands[k])) past.push(cands[k]);
+        else keep.push(cands[k]);
+      }
+      return keep;
     }
     if (gtin){
       for (i = 0; i < list.length; i++){ if (rsSameGtin(list[i].gtin, gtin)) out.push(list[i]); }
@@ -5655,6 +5699,7 @@
         if (out.length){
           var narrowed = narrowSerial(out, by);
           out = narrowed.rows; by = narrowed.by;
+          if (!narrowed.serial) out = dropReturned(out);   /* 일련번호가 정한 건은 그대로 둔다 */
         }
       }
     }
@@ -5663,6 +5708,7 @@
       if (out.length){
         var byCode = narrowSerial(out, "약가코드");
         out = byCode.rows; by = byCode.by;
+        if (!byCode.serial) out = dropReturned(out);
       }
     }
     if (!gtin && !out.length && lot){
@@ -5670,17 +5716,21 @@
       if (out.length){
         var byLot = narrowSerial(out, "로트");
         out = byLot.rows; by = byLot.by;
+        if (!byLot.serial) out = dropReturned(out);
       }
     }
     if (!out.length && query){
       for (i = 0; i < list.length; i++){ if (String(list[i].name || "").toLowerCase().indexOf(query) >= 0) out.push(list[i]); }
       if (out.length) by = "약품명";
     }
-    out = out.slice().sort(function(a, b){
+    /* 활성 후보가 여럿이면 가장 최근 사입일이 앞에 온다(고르는 화면도 이 순서) */
+    function recentFirst(a, b){
       return String(b.bought || "").localeCompare(String(a.bought || ""))
           || String(a.wholesaler || "").localeCompare(String(b.wholesaler || ""));
-    });
-    return { rows: out, by: by };
+    }
+    out = out.slice().sort(recentFirst);
+    past = past.slice().sort(recentFirst);
+    return { rows: out, by: by, past: past };
   }
 
   /* ---------- 🔖 일련번호(AI 21) → 어느 도매상·주문인지 (로컬 목록이 1순위) ----------
@@ -6696,7 +6746,41 @@
      ======================================================= */
   var RS = { parsed:null, rows:[], by:"", pick:"", qty:1, stream:null, timer:null, detector:null,
              queuedId:"", rec:null, busy:false, sig:"", poll:null, bigOpen:false,
-             serialHit:null, serialPending:false, serialTimer:0, outcome:null };
+             serialHit:null, serialPending:false, serialTimer:0, outcome:null, pastOnly:[] };
+
+  /* 이미 반품이 끝난 과거 로트만 남았을 때의 안내 — 도매상 카드 대신 이것만 보여 준다.
+     찍은 상자가 아직 심평원에 안 올라온 새 사입분일 수 있으니 도매상에서 직접 확인하게 한다
+     (2026-12-18 사용자 지시: "이미 반품 확정된 과거 건은 로트 2차 매칭에서 빼고 안내"). */
+  var RS_PAST_TITLE = "이미 반품 확정된 과거 로트만 있습니다";
+  var RS_PAST_TEXT = "최근 사입분이면 심평원 등록 전일 수 있으니 거래명세서 도매상에서 직접 확인해 주세요.";
+  function rsPastOnlyHTML(inline){
+    var list = RS.pastOnly || [];
+    var head = list[0] || {};
+    var lines = list.slice(0, 3).map(function(r){
+      return '<div class="rq-sub">· ' + fmtDate(r.bought) + ' <b>' + esc(r.wholesaler || "도매상 미기재") + '</b>'
+        + (r.lot ? ' · 로트 <b>' + esc(r.lot) + '</b>' : '') + ' — ' + esc(rsReturnedLabel(r)) + '</div>';
+    }).join("");
+    if (inline){
+      return '<div class="empty" style="margin-top:10px" data-rspast="1">'
+        + '<b>' + esc(RS_PAST_TITLE) + '</b>' + esc(RS_PAST_TEXT) + lines + '</div>';
+    }
+    return '<div class="rsbig-head" data-rspast="1">'
+      + '<span class="rsbig-kicker">🧾 지금 찍은 로트</span>'
+      + '<div class="rsbig-drug">' + esc(head.name || "") + packUnitHTML(list) + '</div>'
+      + '<p class="hint" style="margin-top:6px">'
+      +   (head.code ? '약가코드 <b>' + esc(head.code) + '</b> · ' : '')
+      +   (head.lot ? '로트 <b>' + esc(head.lot) + '</b> · ' : '')
+      +   '사입 ' + list.length + '건 모두 반품이 끝났습니다</p>'
+      + '</div>'
+      + '<div class="rsbig-state" data-tone="busy" role="status" aria-live="polite">'
+      +   '<b>' + esc(RS_PAST_TITLE) + '</b><span>' + esc(RS_PAST_TEXT) + '</span></div>'
+      + '<div style="margin-top:8px">' + lines + '</div>'
+      + '<div class="rsbig-acts">'
+      +   '<button class="btn primary" type="button" data-rsbig="next">다음 스캔</button>'
+      +   '<button class="btn ghost" type="button" data-rsbig="close">닫기</button>'
+      + '</div>'
+      + '<p class="hint" style="margin-top:8px;text-align:center">바코드를 그대로 찍어도 됩니다 · <b>Esc</b> 로 닫고 다음 약</p>';
+  }
 
   function rsEl(id){ return document.getElementById(id); }
   function rsNotice(msg){
@@ -7152,7 +7236,11 @@
   function rsBigRender(){
     var card = rsEl("rsBigCard");
     if (!card) return;
-    if (!RS.rows.length){ rsBigClose(); return; }    /* 보여 줄 사입내역이 없으면 팝업을 열지 않는다 */
+    if (!RS.rows.length){
+      /* 이미 반품이 끝난 과거 로트만 남았으면 도매상 카드 대신 안내를 크게 띄운다(2026-12-18) */
+      if (RS.pastOnly && RS.pastOnly.length){ card.innerHTML = rsPastOnlyHTML(false); rsBigOpen(); return; }
+      rsBigClose(); return;                          /* 보여 줄 사입내역이 없으면 팝업을 열지 않는다 */
+    }
     card.innerHTML = rsBigHTML();
     rsBigOpen();
     /* 찍은 약이 직접 반품으로 넘어갔으면 이 팝업이 도매상·안내를 이미 크게 보여 줬다 —
@@ -7210,6 +7298,8 @@
         +   '<div class="rq-sub">' + esc(st.text) + '</div>'
         +   '<div class="rq-acts"><button class="btn small" type="button" data-rsact="again">🔎 팝업 다시 보기</button></div>'
         + '</div>';
+    } else if (RS.pastOnly && RS.pastOnly.length){
+      html = rsPastOnlyHTML(true);          /* 이미 반품이 끝난 과거 로트뿐 — 도매상 카드를 띄우지 않는다 */
     } else if (RS.parsed){
       html = '<div class="empty" style="margin-top:10px"><b>사입내역에서 찾지 못했습니다</b>'
         + '표준코드·로트·약가코드를 확인해 주세요. 약품명 일부로도 찾을 수 있습니다.</div>';
@@ -7225,7 +7315,7 @@
     var parsedBox = rsEl("rsParsed");
     if (!text){
       if (RS.bigOpen) return;        /* 팝업이 떠 있으면 '다음 스캔'을 기다리는 중이다 */
-      RS.parsed = null; RS.rows = []; RS.by = ""; RS.pick = "";
+      RS.parsed = null; RS.rows = []; RS.by = ""; RS.pick = ""; RS.pastOnly = [];
       if (parsedBox) parsedBox.innerHTML = "";
       var out = rsEl("rsResult");
       if (out) out.innerHTML = '<p class="err">바코드나 약품명을 입력해 주세요.</p>';
@@ -7236,6 +7326,7 @@
     RS.parsed = parsed;
     RS.rows = found.rows;
     RS.by = found.by;
+    RS.pastOnly = found.past || [];      /* 이미 반품이 끝나 후보에서 뺀 과거 건 — 안내에만 쓴다 */
     /* 🔖 일련번호(AI 21)가 있으면 **로컬 목록부터** — 있으면 네트워크 없이 도매상이 바로 정해진다.
        없으면 PC 화면에서만 온커넥트 역검색을 뒤에서 걸어 둔다(화면은 먼저 그대로 뜨다). */
     if (RS.serialTimer){ clearTimeout(RS.serialTimer); RS.serialTimer = 0; }
