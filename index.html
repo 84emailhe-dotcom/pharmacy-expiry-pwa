@@ -4098,7 +4098,7 @@
       +     '<div><span class="k">사입일</span><span class="v">' + fmtDate(i.bought) + '</span><span class="x">' + esc(merged ? (wss[0] || "") + (wss.length > 1 ? " 외 " + (wss.length - 1) + "곳" : "") + " · 사입 " + members.length + "건" : i.wholesaler) + '</span></div>'
       +     (i.isFocus ? '<div><span class="k">반품 마감</span><span class="v ' + priceClass(i) + '">' + fmtDate(i.returnDeadline) + '</span></div>' : '')
       +     expiryCellHTML(i, merged ? ids : null)
-      +     '<div><span class="k">금액 · 수량</span><span class="v">' + fmtWon(merged ? groupAmount({items: members}) : i.amount) + '</span><span class="x">' + (merged ? "총 " + groupQty({items: members}) + "개 · " + members.length + "건 합산" : i.qty + ' × ' + fmtWonPlain(i.price)) + '</span></div>'
+      +     (function(){var _ga=merged?groupAmount({items:members}):i.amount,_gq=merged?groupQty({items:members}):i.qty,_gu=_gq>0?Math.round(_ga/_gq):(i.price||0);return '<div><span class="k">금액 · 수량</span><span class="v">'+fmtWon(_ga)+'</span><span class="x">'+(merged?((_gu?'1통 '+fmtWon(_gu)+' · ':'')+'총 '+_gq+'개 · '+members.length+'건 합산'):('1통 '+fmtWonPlain(i.price)+' · '+i.qty+'개'))+'</span></div>';})()
       +   '</div>'
       +   '<div class="rail-wrap">' + railHTML(i) + '</div>'
       +   '<div class="card-foot">'
