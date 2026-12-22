@@ -4034,9 +4034,36 @@
     var swTitle = [i.focusReason, sameTitle].filter(Boolean).join(" · ");
     var cls = i.cls ? (RULES.oncology.indexOf(i.cls) >= 0 ? "cls onc" : "cls") : "cls";
     var isOnc = cls.indexOf("onc") >= 0;
-    /* 카드 한 장에 필요한 글자만 — 로트(반품할 상자를 찾는 열쇠)와 코드만 작게 둔다 */
+    /* 카드 한 장에 필요한 글자만 — 로트(반품할 상자를 찾는 열쇠), 일련번호, 코드 */
     var subBits = [];
-    subBits.push('로트 <b>' + esc(i.lot || "—") + "</b>");
+    var lotList = [];
+    var serialList = [];
+    members.forEach(function(x){
+      var lt = String(x.lot || "").trim();
+      var sr = String(x.serial || "").trim();
+      if (lt && lotList.indexOf(lt) < 0) lotList.push(lt);
+      if (sr && serialList.indexOf(sr) < 0) serialList.push(sr);
+    });
+    if (RS_SERIAL && RS_SERIAL.map && lotList.length){
+      var normLots = {};
+      lotList.forEach(function(lt){
+        var nl = rsSerialNorm(lt);
+        if (nl) normLots[nl] = true;
+      });
+      var memberWs = members.map(function(x){ return String(x.wholesaler || "").trim(); }).filter(Boolean);
+      for (var sk in RS_SERIAL.map){
+        if (!Object.prototype.hasOwnProperty.call(RS_SERIAL.map, sk)) continue;
+        var hit = RS_SERIAL.map[sk];
+        if (!hit) continue;
+        var hLot = rsSerialNorm(hit.lotNo || "");
+        if (!hLot || !normLots[hLot]) continue;
+        var hWs = String(hit.wholesaler || "").trim();
+        if (hWs && memberWs.length && !memberWs.some(function(w){ return rsWsSame(w, hWs); })) continue;
+        if (serialList.indexOf(sk) < 0) serialList.push(sk);
+      }
+    }
+    subBits.push('로트 <b>' + esc(lotList.length ? lotList.join(", ") : (i.lot || "—")) + "</b>");
+    subBits.push('일련 <b>' + esc(serialList.length ? serialList.join(", ") : "미기재") + "</b>");
     if (i.code) subBits.push('코드 <b>' + esc(i.code) + "</b>");
     var dates = [], wss = [];
     members.forEach(function(x){
@@ -5740,7 +5767,11 @@
   var RS_SERIAL = { loaded: false, loading: false, map: {}, lookupSeq: 0 };
   var RS_SERIAL_WAIT_MS = 2500;     /* 로컬에 없을 때 온커넥트 역검색을 기다리는 시간 */
   function rsSerialNorm(v){ return String(v == null ? "" : v).replace(/[^0-9A-Za-z]/g, "").toUpperCase(); }
-  function rsSerialSetCache(map){ RS_SERIAL.map = map || {}; RS_SERIAL.loaded = true; }
+  function rsSerialSetCache(map){
+    RS_SERIAL.map = map || {};
+    RS_SERIAL.loaded = true;
+    if (Object.keys(RS_SERIAL.map).length){ try { render(); } catch(e){} }
+  }
   /* 번호 하나로 로컬 목록을 찾는다 — 원문 → 뒤 8자리 → 앞뒤가 겹치는 번호
      (HMP몰은 `로트번호+8자리`(05088300006421), 바코드는 더 짧은 번호만 담기도 한다) */
   function rsSerialFromCache(serial){
@@ -7603,6 +7634,7 @@
                 lotNo: first.lotNo || "", source: (x && x.source) || "hmpmall" };
     var key = rsSerialNorm(parsed && parsed.serial);
     if (key) RS_SERIAL.map[key] = hit;               /* 다음 스캔부터는 로컬에서 바로 */
+    try { render(); } catch(e){}                     /* 카드의 일련번호 표시도 즉시 갱신 */
     RS.serialHit = hit;
     var narrowed = rsSerialNarrow(RS.rows, parsed && parsed.serial, hit);
     if (narrowed.narrowed){
@@ -8664,6 +8696,7 @@
     render();
     renderManagers();
     resetImportInfo();
+    rsSerialCacheLoad();   /* PC 화면이면 시작 시 온커넥트 일련번호 목록을 미리 불러와 카드에 채운다 */
   }
   boot();
 })();

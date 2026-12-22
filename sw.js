@@ -6,7 +6,7 @@
  *  - 그 밖의 같은 사이트 파일: 캐시 우선
  *  - 다른 곳(Supabase) 요청: 그대로 지나가게 둠
  */
-const VERSION = "px-pwa-v1";
+const VERSION = "px-pwa-v2";
 const SHELL = [
   "./",
   "./index.html",
