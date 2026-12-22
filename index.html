@@ -5772,6 +5772,64 @@
     RS_SERIAL.loaded = true;
     if (Object.keys(RS_SERIAL.map).length){ try { render(); } catch(e){} }
   }
+  /* Supabase 번들·내장 자료에 실려 온 일련번호 요약(로트별 묶음)을 RS_SERIAL.map 모양으로 펼친다.
+     받는 모양(어느 쪽이든):
+       {serials:{번호:{wholesaler, lotNo, ...}}}              ← PC 웹 /api/hmpmall/serial-cache 그대로
+       {lots:[{lot, wholesaler, serials:[...]}, ...]}         ← Supabase 번들에 실린 요약
+       {lots:{"050883":{wholesaler, serials:[...]}}}          ← 로트 맵 모양 */
+  function rsSerialMapFromSummary(summary){
+    var out = {};
+    if (!summary || typeof summary !== "object") return out;
+    var direct = summary.serials;
+    if (direct && typeof direct === "object" && Object.prototype.toString.call(direct) !== "[object Array]"){
+      for (var dk in direct){
+        if (!Object.prototype.hasOwnProperty.call(direct, dk)) continue;
+        var dn = rsSerialNorm(dk), dv = direct[dk];
+        if (dn && dv && typeof dv === "object") out[dn] = dv;
+      }
+      return out;
+    }
+    function addGroup(lot, wholesaler, serials, syncedAt){
+      var lotNo = String(lot == null ? "" : lot).trim();
+      if (!lotNo || !serials) return;
+      var list = (Object.prototype.toString.call(serials) === "[object Array]") ? serials : [serials];
+      for (var i = 0; i < list.length; i++){
+        var ns = rsSerialNorm(list[i]);
+        if (!ns) continue;
+        if (out[ns] && rsSerialNorm(out[ns].lotNo || "") && rsSerialNorm(out[ns].lotNo || "") !== rsSerialNorm(lotNo)) continue;
+        var hit = { wholesaler: String(wholesaler || "").trim(), lotNo: lotNo, source: "cache" };
+        if (syncedAt) hit.syncedAt = String(syncedAt);
+        out[ns] = hit;
+      }
+    }
+    var lots = summary.lots;
+    if (Object.prototype.toString.call(lots) === "[object Array]"){
+      for (var i = 0; i < lots.length; i++){
+        var g = lots[i] || {};
+        addGroup(g.lot || g.lotNo || "", g.wholesaler || "", g.serials, g.syncedAt || "");
+      }
+    } else if (lots && typeof lots === "object"){
+      for (var lk in lots){
+        if (!Object.prototype.hasOwnProperty.call(lots, lk)) continue;
+        var gv = lots[lk];
+        if (Object.prototype.toString.call(gv) === "[object Array]") addGroup(lk, "", gv, "");
+        else if (gv && typeof gv === "object") addGroup(gv.lot || gv.lotNo || lk, gv.wholesaler || "", gv.serials, gv.syncedAt || "");
+      }
+    }
+    return out;
+  }
+  /* 번들·Supabase 에서 받은 일련번호 요약을 로컬 목록에 합쳐 카드 `일련` 칸에 띄운다 */
+  function rsSerialApplySummary(summary){
+    var add = rsSerialMapFromSummary(summary);
+    var n = 0, k;
+    for (k in add){ if (Object.prototype.hasOwnProperty.call(add, k)) n++; }
+    if (!n) return 0;
+    var merged = {};
+    for (k in (RS_SERIAL.map || {})){ if (Object.prototype.hasOwnProperty.call(RS_SERIAL.map, k)) merged[k] = RS_SERIAL.map[k]; }
+    for (k in add){ if (Object.prototype.hasOwnProperty.call(add, k)) merged[k] = add[k]; }
+    rsSerialSetCache(merged);
+    return n;
+  }
   /* 번호 하나로 로컬 목록을 찾는다 — 원문 → 뒤 8자리 → 앞뒤가 겹치는 번호
      (HMP몰은 `로트번호+8자리`(05088300006421), 바코드는 더 짧은 번호만 담기도 한다) */
   function rsSerialFromCache(serial){
@@ -7591,6 +7649,16 @@
   }
 
   /* ---------- 🔖 일련번호 목록 불러오기 · 온커넥트 역검색 ---------- */
+  /* 번들(KPI_DATA)에 실려 온 일련번호 요약 — Supabase·내장 자료 모두 같은 모양이다.
+     (PC 웹은 아래 rsSerialCacheLoad 가 /api/hmpmall/serial-cache 도 받아 둔다) */
+  function rsSerialCacheFromKpi(){
+    try {
+      if (typeof KPI_DATA !== "undefined" && KPI_DATA && KPI_DATA.serialCache){
+        return rsSerialApplySummary(KPI_DATA.serialCache);
+      }
+    } catch(e){}
+    return 0;
+  }
   /* 약국 PC 서버가 들고 있는 `data/serial_cache.json` 을 한 번 받아 둔다(0.01초 매칭용) */
   function rsSerialCacheLoad(force){
     if (!hmpPcMode()) return;
@@ -8655,6 +8723,8 @@
     KPI_SCAN_ROWS = null; KPI_SCAN_ITEMS = null;
     ANTICANCER_SET = null;
     invalidate();
+    /* Supabase 번들에 실려 온 로트별 일련번호 요약 → 카드 ‘일련’ 칸 (없으면 그대로 둠) */
+    try { if (data.serialCache) rsSerialApplySummary(data.serialCache); } catch(e){}
     render();
     renderUserStateInfo();
     return true;
@@ -8696,6 +8766,7 @@
     render();
     renderManagers();
     resetImportInfo();
+    rsSerialCacheFromKpi();   /* 번들 KPI_DATA 에 실려 온 일련번호 요약이 있으면 카드 ‘일련’ 칸에 채운다 */
     rsSerialCacheLoad();   /* PC 화면이면 시작 시 온커넥트 일련번호 목록을 미리 불러와 카드에 채운다 */
   }
   boot();
