@@ -5721,7 +5721,13 @@
           var exact = [];
           for (i = 0; i < out.length; i++){ if (String(out[i].lot || "").trim() === lot) exact.push(out[i]); }
           if (exact.length){ out = exact; by = "표준코드+로트"; }
-          else { out = []; by = ""; }
+          else {
+            /* 2순위 폴백 — 심평원 원본의 로트가 공란("")인 공급건만 남긴다. 다른 로트가 명시된 줄은 섞지 않는다. */
+            var blankLot = [];
+            for (i = 0; i < out.length; i++){ if (String(out[i].lot || "").trim() === "") blankLot.push(out[i]); }
+            if (blankLot.length){ out = blankLot; by = "표준코드 (로트 미기재)"; }
+            else { out = []; by = ""; }
+          }
         }
         if (out.length){
           var narrowed = narrowSerial(out, by);
