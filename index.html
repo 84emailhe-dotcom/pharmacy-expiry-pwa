@@ -653,6 +653,14 @@
   .rsbig-ws{margin-top:5px;font-size:clamp(30px,10vw,44px);line-height:1.08;font-weight:900;
     letter-spacing:-.035em;color:var(--green-2);overflow-wrap:anywhere}
   .rsbig-ws.none{color:var(--ink-3);font-size:22px}
+  /* 지오영 계열 안내 — HMP몰 `지오영(신허브)`(=주식회사 지오영 본사)와 `영남지오영`은 사업자등록번호가 다른 별도 법인(2026-12-28) */
+  .gy-note{display:inline-block;margin-top:6px;padding:3px 9px;border-radius:10px;background:var(--amber-soft);
+    color:var(--amber);font-size:12.5px;font-weight:800;letter-spacing:-.015em;line-height:1.4;overflow-wrap:anywhere}
+  .gy-note.rsbig-gy{display:block;width:fit-content;max-width:100%;margin-top:8px;font-size:13.5px;padding:5px 11px}
+  .gy-note.rq-gy{margin-top:5px;font-size:11.5px;padding:2px 8px}
+  .gy-note.grp-gy{display:block;width:fit-content;margin:4px 2px 0}
+  .gy-note.pick-gy{margin-top:4px;font-size:11.5px;padding:2px 7px}
+  .badge.gy{background:var(--amber-soft);color:var(--amber);border-color:currentColor}
   .rsbig-title{margin-top:7px;font-size:15px;font-weight:800;letter-spacing:-.02em;color:var(--ink)}
   .rsbig-drug{margin-top:10px;font-size:17px;font-weight:800;letter-spacing:-.02em;overflow-wrap:anywhere}
   .rsbig-drug .pack{display:inline-block;margin-left:6px;vertical-align:2px;font-family:var(--mono);
@@ -1311,7 +1319,7 @@
           <div><b>⭐ 집중관리 지정</b> — 목록 아래 <b>⭐ 집중관리 지정</b>을 누르면 전체 사입 약품을 <b>약품명·성분·약가코드</b>로 찾아 그 제품을 <b>🚨 관리 대상 품목</b>에 직접 넣거나 뺍니다(로트가 여러 개여도 약 하나로 묶입니다). 항암제(421)·고가약은 이미 자동 대상이라 그대로 두면 되고, 그 밖의 약을 3개월 반품 관리에 넣을 때 씁니다. 검색어를 비우면 지금 직접 지정한 약만 모아 보여 줍니다. 카드의 <code>3개월 관리</code> 스위치와 같은 값이라 폰·PC·PWA·상태 파일이 함께 따라옵니다.</div>
           <div><b>📷 반품 스캔</b> — 목록 아래 <b>📷 반품 스캔</b>을 누르면 약품 상자의 GS1-128·DataMatrix 바코드를 카메라(사진·직접 입력도 됩니다)로 읽어, <b>어느 도매상에서 언제 얼마나 들어왔는지</b>를 화면 가운데 <b>큰 팝업</b>으로 보여 줍니다. <b>찍는 한 번</b>으로 <b>HMP몰 반품신청(수거요청 직전)</b>까지 자동으로 진행하고(사유 <b>처방중단</b> 고정), 신청은 약국 PC의 HMP몰 연동이 켜져 있을 때 그 PC가 맡습니다. 도매상이 여럿으로 나뉜 사입이면 팝업에서 도매상을 고르고, 신청된 건은 <b>📦 반품 진행중</b> 맨 위 <b>🏥 HMP몰 반품 대기</b>에 모입니다. 약을 넘기면 <b>📦 반품 보냄</b>을 누릅니다.</div>
           <div><b>🏥 HMP몰 반품신청·월말 수거요청</b> — 약국 PC 화면(<b>run.py web</b>)에서는 <b>🏥 HMP몰 반품 대기</b> 목록 위의 <b>🏥 HMP몰 반품신청</b>·<b>🚚 월말 수거요청</b> 단추로, HMP몰 온커넥트에 들어가 <b>신청 대기</b> 건을 대신 신청하고 달 마지막에 수거요청까지 눌러 드립니다. 미리보기로 무엇을 할지 먼저 보여 주고, 한 번 더 눌러야 신청합니다(수거요청은 되돌릴 수 없습니다). 아이디·비밀번호는 ⚙ 설정 > <b>🏥 HMP몰 연동</b> 에서 이 PC 에만(Windows 암호화) 저장합니다.</div>
-          <div><b>🛒 더샵 통합반품 장바구니</b> — 사입한 도매상이 어느 몰에 입점했는지 먼저 확인해 <b>그 몰에만</b> 조회합니다 — 더샵에만 있는 공급사(대웅제약·지오영·백제약품 영남 등)의 약은 더샵 <b>통합반품</b>에서 주문을 찾아 <b>반품 장바구니</b>에 담고, 두 몰 어디에도 없는 도매상(조이팜 등)은 조회 없이 바로 <b>🚨 직접 반품</b>으로 알립니다. 사입한 포장단위(30정·300정 등)가 다른 줄은 담지 않습니다. 마지막 <b>반품 신청하기</b>는 쿠폰과 박스수량을 보고 대표님이 직접 누르세요. 이미 담아 둔 다른 건은 건드리지 않습니다. 아이디·비밀번호는 약국 PC의 ⚙ 설정 > <b>🛒 더샵 연동</b> 에서 이 PC 에만(Windows 암호화) 저장합니다.</div>
+          <div><b>🛒 더샵 통합반품 장바구니</b> — 사입한 도매상이 어느 몰에 입점했는지 먼저 확인해 <b>그 몰에만</b> 조회합니다 — 더샵에만 있는 공급사(대웅제약 등)의 약은 더샵 <b>통합반품</b>에서 주문을 찾아 <b>반품 장바구니</b>에 담고, 두 몰 어디에도 없는 도매상(조이팜 등)은 조회 없이 바로 <b>🚨 직접 반품</b>으로 알립니다. <b>지오영(신허브)</b>(주식회사 지오영 본사)와 <b>영남지오영</b>은 사업자등록번호가 다른 별도 법인이라, 사입처가 <b>(주)지오영</b>이면 <b>HMP몰 → 지오영(신허브) 별도 반품 (영남지오영 X)</b>으로 안내합니다. 사입한 포장단위(30정·300정 등)가 다른 줄은 담지 않습니다. 마지막 <b>반품 신청하기</b>는 쿠폰과 박스수량을 보고 대표님이 직접 누르세요. 이미 담아 둔 다른 건은 건드리지 않습니다. 아이디·비밀번호는 약국 PC의 ⚙ 설정 > <b>🛒 더샵 연동</b> 에서 이 PC 에만(Windows 암호화) 저장합니다.</div>
         </div>
       </details>
     </div>
@@ -4081,6 +4089,7 @@
       +     '<div class="card-title">'
       +       '<div class="badges">'
       +         (isOnc ? '<span class="badge cls onc" title="약효분류 421 항악성종양제">항암</span>' : '')
+      +         (members.some(function(x){ return rsGeoyoungBranch(x.wholesaler) === RS_GY_HEAD_OFFICE; }) ? '<span class="badge gy" title="주식회사 지오영(본사) — HMP몰 입점명 지오영(신허브), 영남지오영과 다른 법인">HMP몰 → 지오영(신허브) 별도 반품 (영남지오영 X)</span>' : '')
       +         (merged ? '<span class="badge merge">' + esc(mergeText) + '</span>' : '')
       +         (i.isExcluded ? '<span class="badge off">집중관리 제외' + (sibCount > 1 ? ' · 같은 제품 ' + sibCount + '건' : '') + '</span>' : '')
       +         (i.isDepleted ? '<span class="badge q">📦 재고 소진</span>' : '')
@@ -4204,6 +4213,7 @@
         var count = buckets[n].length;
         return '<section class="group">'
           + '<div class="group-head"><h3>🏭 ' + esc(n) + '</h3><span class="sum">' + count + '건 · 회수 ' + fmtWon(bucketOpen(gs)) + '</span></div>'
+          + rsGeoyoungNoteHTML(n, "grp-gy", true)
           + '<div class="list">' + gs.map(function(g){ return cardHTML(g.primary, g); }).join("") + '</div>'
           + '</section>';
       }).join("") + moreHTML(groups.length, shownGroups.length);
@@ -5857,6 +5867,10 @@
   function rsWsSame(a, b){
     var ka = rsWsKeys(a), kb = rsWsKeys(b);
     if (!ka.length || !kb.length) return false;
+    /* 지오영 계열은 같은 법인끼리만 같은 도매상이다 — (주)지오영 ↔ 지오영(신허브)은 같고,
+       (주)영남지오영대구지점 ↔ 지오영(신허브)은 사업자등록번호가 다른 별도 법인이다. */
+    var ba = rsGeoyoungBranch(a), bb = rsGeoyoungBranch(b);
+    if (ba || bb) return ba === bb;
     for (var i = 0; i < ka.length; i++){
       for (var j = 0; j < kb.length; j++){
         if (ka[i] === kb[j]) return true;
@@ -5943,6 +5957,7 @@
     if (rec.theshopResult) why.push("더샵: " + rec.theshopResult);
     return '<div class="rdalert-item" data-rdid="' + esc(rec.id) + '">'
       + '<div class="rdalert-ws">🏭 ' + esc(rec.wholesaler || "도매상 미기재") + '</div>'
+      + rsGeoyoungNoteHTML(rec.wholesaler, "")
       + '<div class="rdalert-drug">' + esc(rec.drugName || "")
       +   (pack > 1 ? '<span class="pack">' + pack + 'T</span>' : '') + '</div>'
       + '<dl class="rdalert-meta">' + meta.join("") + '</dl>'
@@ -6082,6 +6097,35 @@
       .replace(/[\s\.\,\-_\/·:;'"`~!@#$%^&*+=|\\<>?]/g, "")
       .toLowerCase();
   }
+  /* 지오영 계열 법인 구분 — 이름에 '지오영'이 들어가도 사업자등록번호가 다른 별도 법인이다.
+       지오영본사  주식회사 지오영(109-81-78726) — HMP몰 `지오영(신허브)` · 더샵 `지오영`
+       영남지오영  주식회사 영남지오영 대구지점(502-85-20514) — 두 몰 입점 도매상 아님
+       지오영경동  주식회사 지오영경동(303-81-03017) — HMP몰 `지오영경동`
+     2026-12-28 사용자 확인: “지오영(신허브)과 우리 거래하는 영남지오영은 법인이 아예 달라서
+     HMP몰에서 들어온 거는 HMP몰로 반품을 해야 한대” — `지오영(신허브)`(괄호를 떼면 `지오영`)과
+     `영남지오영대구지점`(부분문자열 `지오영`)이 같은 회사로 섞이지 않게 한다. */
+  var RS_GY_HEAD_OFFICE = "지오영본사", RS_GY_YEONGNAM = "영남지오영", RS_GY_GYEONGDONG = "지오영경동";
+  function rsGeoyoungBranch(name){
+    var key = rsWsSquash(name);
+    if (key.indexOf("지오영") < 0) return "";
+    if (key.indexOf("영남지오영") >= 0) return RS_GY_YEONGNAM;
+    if (key.indexOf("지오영경동") >= 0) return RS_GY_GYEONGDONG;
+    return RS_GY_HEAD_OFFICE;
+  }
+  function rsGeoyoungNote(name){
+    var branch = rsGeoyoungBranch(name);
+    if (branch === RS_GY_HEAD_OFFICE) return "HMP몰 → 지오영(신허브) 별도 반품 (영남지오영 X)";
+    if (branch === RS_GY_YEONGNAM) return "영남지오영 — 지오영(신허브)·주식회사 지오영과 별도 법인 (HMP몰 반품 X)";
+    return "";
+  }
+  /* 안내 배지 한 줄 — headOnly 면 지오영(신허브)(본사)일 때만 보여 준다(영남지오영 목록이 시끄러워지지 않게) */
+  function rsGeoyoungNoteHTML(name, cls, headOnly){
+    var branch = rsGeoyoungBranch(name);
+    if (headOnly && branch !== RS_GY_HEAD_OFFICE) return "";
+    var note = rsGeoyoungNote(name);
+    if (!note) return "";
+    return '<div class="gy-note' + (cls ? " " + cls : "") + '">' + esc(note) + '</div>';
+  }
   /* 이름 비교 키 — (전체, 괄호 밖, 첫 낱말). 비어 있으면 빈 배열. */
   function rsWsKeys(name){
     var raw = rsWsStripCompany(name);
@@ -6093,14 +6137,16 @@
     });
     return keys;
   }
-  var RS_WS_INDEX = null;
+  var RS_WS_INDEX = null, RS_WS_KEY_BRANCH = null;
   function rsWsIndex(){
     if (RS_WS_INDEX) return RS_WS_INDEX;
-    var index = {};
+    var index = {}, branches = {};
     function add(name, mall){
+      var branch = rsGeoyoungBranch(name);
       rsWsKeys(name).forEach(function(k){
         if (!index[k]) index[k] = {};
         index[k][mall] = true;
+        if (branch){ if (!branches[k]) branches[k] = {}; branches[k][branch] = true; }
       });
     }
     RS_WS_HMP.forEach(function(name){ add(name, "hmp"); });
@@ -6108,8 +6154,15 @@
     Object.keys(RS_WS_ALIASES).forEach(function(name){
       RS_WS_ALIASES[name].forEach(function(mall){ add(name, mall); });
     });
+    RS_WS_KEY_BRANCH = branches;
     RS_WS_INDEX = index;
     return index;
+  }
+  /* 이 이름 키가 다른 지오영 계열 법인의 것뿐인가 — 그렇다면 남의 몰이다 */
+  function rsWsBranchMismatch(branch, key){
+    if (!branch) return false;
+    var known = RS_WS_KEY_BRANCH && RS_WS_KEY_BRANCH[key];
+    return !!(known && !known[branch]);
   }
   /* 웹 반품 대상이 아닌 곳이면 그 사유(아니면 "") */
   function rsWsDirectOnly(name){
@@ -6130,19 +6183,23 @@
     if (!keys.length) return "unknown";
     if (rsWsDirectOnly(wholesaler)) return "none";   /* 온라인팜 — 몰 화면에 이름이 있어도 웹 조회 불가 */
     var index = rsWsIndex();
+    var branch = rsGeoyoungBranch(wholesaler);
     var found = {}, exact = false;
     keys.forEach(function(k){
-      if (index[k]){
+      if (index[k] && !rsWsBranchMismatch(branch, k)){
         exact = true;
         Object.keys(index[k]).forEach(function(mall){ found[mall] = true; });
       }
     });
     if (!exact){
-      /* 이름이 조금 다르게 적힌 경우 — 어느 몰인지 단정하지 않고 두 몰로 본다(느릴 뿐 놓치지 않는다) */
+      /* 이름이 조금 다르게 적힌 경우 — 어느 몰인지 단정하지 않고 두 몰로 본다(느릴 뿐 놓치지 않는다).
+         다만 지오영 계열은 다른 법인의 키에 기대지 않는다 — `영남지오영대구지점`이 `지오영`
+         부분문자열 때문에 HMP몰·더샵 입점으로 둔갑하던 자리(2026-12-28). */
       keys.forEach(function(k){
         if (k.length < 3) return;
         Object.keys(index).forEach(function(known){
           if (known.length >= 3 && (known.indexOf(k) >= 0 || k.indexOf(known) >= 0)){
+            if (rsWsBranchMismatch(branch, known)) return;
             Object.keys(index[known]).forEach(function(mall){ found[mall] = true; });
           }
         });
@@ -6433,6 +6490,7 @@
       +   (rec.unitPrice ? ' · ' + fmtWon(rec.unitPrice) : '')
       +   (rec.hmpmallOrderNo ? ' · 주문 <b>' + esc(rec.hmpmallOrderNo) + '</b>' : '')
       +   (rec.theshopOrderNo ? ' · 더샵 <b>' + esc(rec.theshopOrderNo) + '</b>' : '') + '</div>'
+      + rsGeoyoungNoteHTML(rec.wholesaler, "rq-gy", true)
       + (rec.hmpmallError && !inShop ? '<div class="rq-err">HMP몰: ' + esc(rec.hmpmallError) + '</div>' : '')
       + (rec.theshopError ? '<div class="rq-err">더샵: ' + esc(rec.theshopError) + '</div>' : '')
       + (shopRemoving ? '<div class="rq-sub">더샵 장바구니에서 빼는 중입니다 — 약국 PC가 켜져 있으면 저절로 뺍니다</div>' : '')
@@ -6459,6 +6517,7 @@
       + '<div class="rq-sub">🏭 <b>' + esc(rec.wholesaler || "도매상 미기재") + '</b> · 사입 <b>'
       +   (rec.purchasedOn ? fmtDate(rec.purchasedOn) : "—") + '</b> · 로트 <b>'
       +   (rec.lotNo ? esc(rec.lotNo) : "—") + '</b></div>'
+      + rsGeoyoungNoteHTML(rec.wholesaler, "rq-gy", true)
       + '<div class="rq-err">' + esc(rec.message || "HMP몰·더샵 모두 이 약(로트)을 반품신청할 수 없습니다 — 사입 도매상에 직접 반품이 필요합니다") + '</div>'
       + '<div class="rq-acts"><button class="btn small primary" type="button" data-rda-act="ack" data-rdid="'
       +   esc(rec.id) + '">확인(정리)</button></div></div>';
@@ -7243,6 +7302,7 @@
     if (row.expiry) meta.push("유효 <b>" + fmtDate(row.expiry) + "</b>");
     return '<button class="rsbig-pick" type="button" data-rsbig="pick" data-id="' + esc(row.id) + '" aria-pressed="false">'
       + '<span class="ws">' + esc(row.wholesaler || "도매상 미기재") + '</span>'
+      + rsGeoyoungNoteHTML(row.wholesaler, "pick-gy", true)
       + '<span class="meta">' + meta.join(" · ") + '</span></button>';
   }
   /* 팝업에 한 줄로 붙는 일련번호 안내 — 로컬 목록/온커넥트에서 확인한 도매상, 아니면 확인 중 */
@@ -7304,6 +7364,7 @@
       + '<span class="rsbig-kicker">🏭 어느 도매상에서 들어왔나요?</span>'
       + '<div class="rsbig-ws' + (row.wholesaler ? "" : " none") + '" id="rsBigWs">'
       +   esc(row.wholesaler || "도매상 미기재") + '</div>'
+      + rsGeoyoungNoteHTML(row.wholesaler, "rsbig-gy")
       + '<div class="rsbig-drug">' + esc(row.name || "")
       +   (pack > 1 ? '<span class="pack">' + pack + 'T</span>' : '') + '</div>'
       + rsSerialLineHTML()
@@ -7389,6 +7450,7 @@
         +   '<div class="rq-sub">🏭 <b>' + esc(row.wholesaler || "도매상 미기재") + '</b> · '
         +     fmtDate(row.bought) + ' 사입'
         +     (row.lot ? ' · 로트 <b>' + esc(row.lot) + '</b>' : '') + '</div>'
+        +   rsGeoyoungNoteHTML(row.wholesaler, "rq-gy")
         +   '<div class="rq-name" style="margin-top:6px">' + esc(st.title) + '</div>'
         +   '<div class="rq-sub">' + esc(st.text) + '</div>'
         +   '<div class="rq-acts"><button class="btn small" type="button" data-rsact="again">🔎 팝업 다시 보기</button></div>'
