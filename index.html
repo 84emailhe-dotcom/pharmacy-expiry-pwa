@@ -1029,6 +1029,7 @@
           <button class="tab" role="tab" data-tab="sent" aria-selected="false">📦 반품 진행중<span class="c" data-count="sent">0</span></button>
           <button class="tab" role="tab" data-tab="verified" aria-selected="false">✅ 심평원 확정<span class="c" data-count="verified">0</span></button>
           <button class="tab" role="tab" data-tab="verify" aria-selected="false">🔍 반품 누락 확인<span class="c" data-count="verify">0</span></button>
+          <button class="tab" role="tab" data-tab="stale" aria-selected="false">🐢 악성재고<span class="c" data-count="stale">0</span></button>
         </div>
       </div>
       <!-- 오늘·기한 도래 재주문 예정 — 1건이라도 있으면 탭 바로 아래에 크게 뜨고, 없으면 숨는다 -->
@@ -1571,9 +1572,10 @@
       try { var raw = localStorage.getItem(KEY + key); return raw == null ? fallback : JSON.parse(raw); }
       catch(e){ return fallback; }
     },
+    lastError: null,
     set: function(key, value){
-      try { localStorage.setItem(KEY + key, JSON.stringify(value)); afterStoreWrite(key, value); onStateWrite(key); return true; }
-      catch(e){ return false; }
+      try { localStorage.setItem(KEY + key, JSON.stringify(value)); afterStoreWrite(key, value); onStateWrite(key); store.lastError = null; return true; }
+      catch(e){ store.lastError = e; return false; }
     },
     remove: function(key){ try { localStorage.removeItem(KEY + key); afterStoreWrite(key, null); onStateWrite(key); } catch(e){} },
     keys: function(prefix){
@@ -1993,6 +1995,111 @@
   }
   function kretReportKey(rep){
     return String((rep && (rep.id || rep.reportNo)) || "");
+  }
+
+  /* 👀 확인 후 확정 / 🙈 숨김 — 사입 건마다 새 키(px.v1.item.<id>)를 쓰면 저장 값 5,000개
+     상한을 금방 채운다(2026-12-29 실측: 4,793건에서 꽉 차 '확인 후 확정'이 저장되지 않음).
+     그래서 두 결정은 규칙 키 두 개에 사입 id 목록으로 모아 둔다 — 누를 때 바뀌는 값은 하나다.
+     hideKretReports 와 같은 방식(목록 하나 · 최대 5,000개 · 되돌리기 가능). */
+  var CONFIRM_OK_KEY = "rule.confirmOkIds";
+  var CONFIRM_HIDE_KEY = "rule.confirmHiddenIds";
+  var CONFIRM_LIST_MAX = 5000;
+  var confirmOkLookup = null, confirmHideLookup = null;
+
+  function readConfirmIdList(key){
+    var raw = store.get(key, []);
+    if (!raw) return [];
+    if (typeof raw === "string") raw = [raw];
+    if (Object.prototype.toString.call(raw) !== "[object Array]") return [];
+    var out = [], seen = {};
+    for (var i = 0; i < raw.length; i++){
+      var k = String(raw[i] === null || raw[i] === undefined ? "" : raw[i]).trim();
+      if (!k || k.length > 120 || seen[k]) continue;
+      seen[k] = 1; out.push(k);
+    }
+    return out.length > CONFIRM_LIST_MAX ? out.slice(out.length - CONFIRM_LIST_MAX) : out;
+  }
+  function confirmEntryId(e){ var s = String(e === null || e === undefined ? "" : e); var i = s.indexOf("|"); return i < 0 ? s : s.slice(0, i); }
+  function confirmEntryDate(e){ var s = String(e === null || e === undefined ? "" : e); var i = s.indexOf("|"); return i < 0 ? "" : s.slice(i + 1); }
+  function confirmLookup(kind){
+    if (kind === "ok"){
+      if (!confirmOkLookup){
+        confirmOkLookup = {};
+        readConfirmIdList(CONFIRM_OK_KEY).forEach(function(e){ confirmOkLookup[confirmEntryId(e)] = e; });
+      }
+      return confirmOkLookup;
+    }
+    if (!confirmHideLookup){
+      confirmHideLookup = {};
+      readConfirmIdList(CONFIRM_HIDE_KEY).forEach(function(e){ confirmHideLookup[confirmEntryId(e)] = 1; });
+    }
+    return confirmHideLookup;
+  }
+  function isConfirmOk(id){ return Object.prototype.hasOwnProperty.call(confirmLookup("ok"), id); }
+  function confirmOkDate(id){ var e = confirmLookup("ok")[id]; return e ? confirmEntryDate(e) : ""; }
+  function isConfirmHidden(id){ return !!confirmLookup("hide")[id]; }
+  function saveConfirmList(kind, list){
+    var key = kind === "ok" ? CONFIRM_OK_KEY : CONFIRM_HIDE_KEY;
+    var ok = store.set(key, list);
+    if (kind === "ok") confirmOkLookup = null; else confirmHideLookup = null;
+    return ok;
+  }
+  /* 저장 실패(저장 값 상한 등) — 성공처럼 보이지 않게 알려 준다 */
+  function saveFailedToast(){
+    toast("⚠️ 저장 공간이 가득 차서 저장하지 못했어요 — 방금 누른 것은 반영되지 않았습니다");
+    render();
+  }
+
+  /* 확인 후 확정 버튼이 예전에 쓰던 사입 건 상태 모양 그대로인가 — 이 모양만 목록으로 옮긴다 */
+  function confirmOnlyState(st){
+    if (!st || typeof st !== "object") return false;
+    if (st.returnStatus !== "verified" || st.returned !== true) return false;
+    for (var k in st){
+      if (!Object.prototype.hasOwnProperty.call(st, k)) continue;
+      if (k === "returnStatus" || k === "returned" || k === "verifiedOn" || k === "suppressAutoVerify" || k === "updatedAt") continue;
+      return false;
+    }
+    return true;
+  }
+  /* 저장 값 5,000개 상한(미니앱 저장소) 대비 — 부팅 때 한 번 정리한다.
+     · 옛 빌드가 남긴 안 쓰는 키(px.v1.rules · px.v1.rule.values · px.v1.schedule.values)와
+       실제 사입 자료에 없는 예시 상태(demo-*)를 먼저 지워 자리를 비운다.
+     · '확인 후 확정'으로만 심평원 확정이 된 사입 건(사입 건마다 키 1개)은
+       목록 키 하나(rule.confirmOkIds, 'id|확정일')로 옮긴다 — 같은 결과가 그대로 유지된다.
+     · 목록 키에 확실히 적힌 것을 확인한 뒤에만 사입 건 키를 지운다(못 쓰면 아무것도 지우지 않는다). */
+  function reclaimStorage(){
+    var changed = false;
+    ["rules", "rule.values", "schedule.values"].forEach(function(k){
+      try { if (localStorage.getItem(KEY + k) !== null){ store.remove(k); changed = true; } } catch(e){}
+    });
+    var keys = store.keys("item.");
+    var list = readConfirmIdList(CONFIRM_OK_KEY);
+    var inList = {};
+    list.forEach(function(e){ inList[confirmEntryId(e)] = 1; });
+    var add = [], drop = [], dropDemo = [];
+    for (var k = 0; k < keys.length; k++){
+      var key = keys[k];
+      var id = key.slice("item.".length);
+      if (id.indexOf("demo-") === 0){ dropDemo.push(key); continue; }
+      if (inList[id]){ drop.push(key); continue; }      /* 이미 목록에 있는 사입 건의 옛 키 */
+      var st = store.get(key, null);
+      if (!confirmOnlyState(st)) continue;
+      var d = validISODate(st.verifiedOn) || "";
+      add.push(d ? (id + "|" + d) : id);
+      drop.push(key);
+    }
+    if (add.length){
+      var next = list.concat(add);
+      if (next.length > CONFIRM_LIST_MAX) next = next.slice(next.length - CONFIRM_LIST_MAX);
+      if (!store.set(CONFIRM_OK_KEY, next)) return changed;     /* 못 쓰면 사입 건 키는 그대로 둔다 */
+      var written = {};
+      readConfirmIdList(CONFIRM_OK_KEY).forEach(function(e){ written[confirmEntryId(e)] = 1; });
+      drop = drop.filter(function(key){ return !!written[key.slice("item.".length)]; });
+    }
+    drop.forEach(function(key){ store.remove(key); changed = true; });
+    dropDemo.forEach(function(key){ store.remove(key); changed = true; });
+    if (changed){ confirmOkLookup = null; confirmHideLookup = null; invalidate(); }
+    return changed;
   }
 
   /* 그 날짜 이전에 보고된 반품 보고 건수(날짜 없는 보고는 빼고) */
@@ -2769,6 +2876,12 @@
       if (reorderCache) delete reorderCache[String(key).slice("reorder.".length)];
       return;
     }
+    if (key === "rule.confirmOkIds" || key === "rule.confirmHiddenIds"){
+      /* 확인 후 확정·숨김 목록 — 교차검증 캐시만 버린다(전체를 다시 만들지 않는다) */
+      if (key === "rule.confirmOkIds") confirmOkLookup = null; else confirmHideLookup = null;
+      verCache = null;
+      return;
+    }
     invalidate();
   }
 
@@ -2776,10 +2889,14 @@
   function nowStamp(){ return new Date().toISOString(); }
   function patchState(id, patch){
     var s = stateOf(id);
+    var prev = JSON.parse(JSON.stringify(s));
     for (var k in patch){ if (Object.prototype.hasOwnProperty.call(patch, k)) s[k] = patch[k]; }
     s.updatedAt = nowStamp();
-    store.set("item." + id, s);
-    return s;
+    if (store.set("item." + id, s)) return true;
+    /* 저장 실패(저장 값 상한 등) — 메모리 상태를 되돌려 저장소와 어긋나지 않게 하고 false 를 돌려준다 */
+    for (var k2 in s){ if (Object.prototype.hasOwnProperty.call(s, k2) && !Object.prototype.hasOwnProperty.call(prev, k2)) delete s[k2]; }
+    for (var k3 in prev){ if (Object.prototype.hasOwnProperty.call(prev, k3)) s[k3] = prev[k3]; }
+    return false;
   }
 
   /* =======================================================
@@ -2970,6 +3087,8 @@
     var fi = focusInfo({ cls: rawCls, clsName: rawClsName, manual: raw.manual, price: raw.price }, st, pf);
     var returnDeadline = addDays(raw.bought, RULES.returnDays);
     var status = statusOf(st);
+    /* 👀 확인 후 확정으로 올린 건은 사입 건 키 대신 목록 키(rule.confirmOkIds)에 적혀 있다 */
+    if (status === "active" && isConfirmOk(raw.id)) status = "verified";
     /* 재고 소진(이미 조제되어 나감) — 기본 목록·알림·교차검증 어디에도 올리지 않는다 */
     var depleted = !!st.depleted;
     /* 카드에서 직접 넣은 유효기한(px.v1.item.<id>.exp)이 있으면 그것이 우선. 없으면 원본 사입 자료. */
@@ -3014,7 +3133,7 @@
       isDepleted: depleted,
       suppressAutoVerify: !!st.suppressAutoVerify,
       sentOn: st.sentOn || (st.returned && st.returnedAt ? String(st.returnedAt).slice(0, 10) : null),
-      verifiedOn: st.verifiedOn || null,
+      verifiedOn: st.verifiedOn || confirmOkDate(raw.id) || null,
       reportNo: st.reportNo || "",
       queued: !!st.queued && status === "active" && !depleted,
       returned: status !== "active",
@@ -3169,7 +3288,8 @@
   /* =======================================================
      화면 상태 (session 한정)
      ======================================================= */
-  var ui = { tab: "focus", view: "list", ws: "all", q: "", limit: 60, excluded: false, depleted: false, kretPick: {}, confirmHidden: false, confirmLimit: 12 };
+  var ui = { tab: "focus", view: "list", ws: "all", q: "", limit: 60, excluded: false, depleted: false, kretPick: {}, confirmHidden: false, confirmLimit: 12,
+             staleDays: (function(){ try { var v = parseInt(sessionStorage.getItem("px.staleDays"), 10); return (v === 90 || v === 180 || v === 365) ? v : 180; } catch(e){ return 180; } })() };
   var PAGE = 60;
 
   /* 계산 결과 캐시 — 한 번 그릴 때 771건을 몇 번씩 다시 계산하지 않도록.
@@ -3253,6 +3373,7 @@
     if (ui.tab === "sent") return i.isSent;
     if (ui.tab === "verified") return i.isVerified;
     if (ui.tab === "verify") return false;
+    if (ui.tab === "stale") return false;   /* 🐢 악성재고는 제품 단위로 따로 추린다(staleHTML) */
     return i.isActive && i.isFocus && i.returnDday >= 0;   /* 🚨 관리 대상 품목 */
   }
   function visible(){
@@ -3832,7 +3953,8 @@
       focus: cFocus,
       sent: cSent + retQueueCount(),
       verified: cVerified + (v.activeReported || []).length,   /* 확정 + 확인 후 확정 대기 */
-      verify: v.overdue.length
+      verify: v.overdue.length,
+      stale: staleCount()
     };
     var nodes = document.querySelectorAll("[data-count]");
     for (var i = 0; i < nodes.length; i++) nodes[i].textContent = counts[nodes[i].getAttribute("data-count")] || 0;
@@ -4165,8 +4287,14 @@
     renderKretCleanHint();
 
     var box = document.getElementById("list");
+    var vbar = document.querySelector(".viewbar");
+    if (vbar) vbar.style.display = (ui.tab === "stale") ? "none" : "";
     if (ui.tab === "verify"){
       box.innerHTML = verifyHTML();
+      return;
+    }
+    if (ui.tab === "stale"){
+      box.innerHTML = staleHTML();
       return;
     }
     /* 두 탭은 언제나 급한 순서: 반품은 반품 마감 D-Day가 짧은 카드부터 */
@@ -4254,23 +4382,24 @@
      반품 진행 상태 바꾸기 (반품 보냄 / 되돌리기 / 확정)
      ======================================================= */
   function setStatus(id, status){
-    var prev = store.get("item." + id, {}) || {};
+    var ok;
     if (status === "sent"){
-      patchState(id, { returnStatus:"sent", returned:true, sentOn: isoOfOffset(0), verifiedOn:null, reportNo:"", returnedAt:null, queued:false, suppressAutoVerify:false });
+      ok = patchState(id, { returnStatus:"sent", returned:true, sentOn: isoOfOffset(0), verifiedOn:null, reportNo:"", returnedAt:null, queued:false, suppressAutoVerify:false });
     } else if (status === "verified"){
-      patchState(id, { returnStatus:"verified", returned:true, verifiedOn: isoOfOffset(0), suppressAutoVerify:false });
+      ok = patchState(id, { returnStatus:"verified", returned:true, verifiedOn: isoOfOffset(0), suppressAutoVerify:false });
     } else {
-      patchState(id, { returnStatus:"active", returned:false, sentOn:null, verifiedOn:null, reportNo:"", returnedAt:null, suppressAutoVerify:false });
+      ok = patchState(id, { returnStatus:"active", returned:false, sentOn:null, verifiedOn:null, reportNo:"", returnedAt:null, suppressAutoVerify:false });
     }
     /* 같은 사입 건이 🏥 HMP몰 반품 대기에 담겨 있으면 함께 정리한다(같은 일이 두 번 보이지 않게) */
-    if (status !== "active"){
+    if (ok && status !== "active"){
       retQueueAll().forEach(function(r){ if (r.srcId === id) retQueueRemove(r.id); });
     }
-    return prev;
+    return ok;
   }
 
   function markStatus(id, status, msg){
-    var prev = setStatus(id, status);
+    var prev = store.get("item." + id, {}) || {};
+    if (!setStatus(id, status)){ saveFailedToast(); return; }
     showUndo(id, prev, msg);
     render();
   }
@@ -4278,7 +4407,9 @@
   /* 통합 카드의 버튼 — 묶인 사입 건을 한 번에 같은 상태로 */
   function markStatusMany(ids, status, msg){
     var entries = ids.map(function(id){ return { kind: "item", id: id, prev: store.get("item." + id, {}) || {} }; });
-    ids.forEach(function(id){ setStatus(id, status); });
+    var okAll = true;
+    ids.forEach(function(id){ if (!setStatus(id, status)) okAll = false; });
+    if (!okAll){ saveFailedToast(); return; }
     showUndoMany(entries, msg);
     render();
   }
@@ -4377,6 +4508,13 @@
       }
       if (en.kind === "kretPick"){
         setHiddenKretKeys(en.prev || []);
+        return;
+      }
+      if (en.kind === "confirmOk"){
+        /* 👀 확인 후 확정 되돌리기 — 목록 키에서 이 사입 건만 뺀다 */
+        var okPrev = readConfirmIdList(CONFIRM_OK_KEY).filter(function(x){ return confirmEntryId(x) !== en.id; });
+        saveConfirmList("ok", okPrev);
+        patchItemCache(en.id);
         return;
       }
       if (en.kind === "prod"){
@@ -4576,8 +4714,9 @@
       if (idx !== null){
         if (used.indexOf(idx) < 0) used.push(idx);
         var asked = { item: i, report: reports[idx], by: reportMatch(i, reports[idx]) };
-        /* '🙈 숨김'을 눌러 둔 건은 확인 후 확정 구역에서 빼고 따로 모아 둔다 */
-        if (stateOf(i.id).confirmHidden) out.confirmHidden.push(asked);
+        /* '🙈 숨김'을 눌러 둔 건은 확인 후 확정 구역에서 빼고 따로 모아 둔다
+           (목록 키 rule.confirmHiddenIds 와 예전 사입 건 키 confirmHidden 둘 다 본다) */
+        if (stateOf(i.id).confirmHidden || isConfirmHidden(i.id)) out.confirmHidden.push(asked);
         else out.activeReported.push(asked);
       }
     });
@@ -4763,7 +4902,13 @@
       + '</div>'
       + '<div class="vfoot" style="padding:9px 13px;border-bottom:1px solid var(--line);font-size:11.5px;line-height:1.5;color:var(--ink-3)">'
       +   '<b>📦 반품 진행중</b>으로 보낸 적은 없지만 <b>심평원 반품 보고에 있는</b> 품목입니다. 맞으면 <b>✅ 확인 후 확정</b>, 확인할 필요가 없으면 <b>🙈 숨김</b>을 누르세요.'
-      + '</div>';
+      + '</div>'
+      + (rowsAll.length
+            ? '<div class="vfoot" id="confirmOldRow" style="padding:7px 13px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--ink-3)">'
+              + '<button class="btn small ghost" type="button" data-vact="confirmoldhide" title="오늘 이전에 보고된 건을 확인 후 확정에서 모두 숨깁니다 · 되돌리기 가능 · 사입 자료는 그대로">🧹 지난 보고 모두 숨기기</button>'
+              + '<span>오늘 이전 보고를 한 번에 숨겨요 · 되돌리기 가능</span>'
+              + '</div>'
+            : '');
     if (!rowsAll.length){
       html += '<div class="vempty">확인할 보고가 없습니다.</div>';
     } else {
@@ -4793,6 +4938,124 @@
     }
     html += '</section>';
     return html;
+  }
+
+  /* =======================================================
+     🐢 악성재고 의심 (1차) — 심평원 사입 이력만으로 추린 후보
+       · 아직 미처리(isActive)이고 만료 정리 전인 사입 건만 본다(소진·반품 보냄·확정·만료 정리는 빠진다).
+       · 같은 제품(productKey)의 가장 최근 사입일이 기준 기간(90/180/365일)보다 오래됐는데
+         아직 남아 있는 제품을 후보로 본다.
+       · 묶인 사입 금액이 큰 순서로 정렬한다(먼저 정리할 것부터).
+       · 조제·실재고 연동 전이라 '의심' 후보일 뿐 — 화면 안내 한 줄로 알린다.
+     ======================================================= */
+  var STALE_OPTIONS = [90, 180, 365];
+  function staleDays(){ return STALE_OPTIONS.indexOf(ui.staleDays) >= 0 ? ui.staleDays : 180; }
+  function staleProducts(){
+    var days = staleDays(), today = todayUTC();
+    var all = allItems(), map = {}, order = [];
+    for (var k = 0; k < all.length; k++){
+      var i = all[k];
+      if (!i.isActive || i.expiredCut) continue;
+      var g = map[i.productKey];
+      if (!g){ g = map[i.productKey] = { key: i.productKey, name: i.name, items: [], amount: 0, qty: 0, lots: 0, last: "", days: 0 }; order.push(g); }
+      g.items.push(i);
+      g.amount += i.amount || 0;
+      g.qty += i.qty || 0;
+      if (i.bought && i.bought > g.last) g.last = i.bought;
+    }
+    var out = [];
+    for (var n = 0; n < order.length; n++){
+      var p = order[n];
+      if (!p.last) continue;
+      var d = Math.round((today - parseISO(p.last)) / DAY);
+      if (d < days) continue;
+      p.days = d;
+      p.lots = distinctLots(p.items);
+      p.groups = groupsOf(p.items);
+      out.push(p);
+    }
+    out.sort(function(a, b){ return (b.amount - a.amount) || (b.days - a.days) || (a.name < b.name ? -1 : 1); });
+    return out;
+  }
+  function staleCount(){ return staleProducts().length; }
+  function staleHTML(){
+    var days = staleDays();
+    var prods = staleProducts();
+    var total = prods.reduce(function(s, p){ return s + p.amount; }, 0);
+    var html = '<div class="vhead stalehead">'
+      + '<h2>🐢 악성재고 의심</h2>'
+      + '<p>심평원 사입 기준 1차 후보예요 — 조제·실재고 연동 전이라 이미 다 쓴 약이 섞일 수 있어요. 소진 처리하시면 바로 빠져요.</p>'
+      + '<div class="vmeta"><span>후보 <b>' + prods.length + '</b>개</span><span>묶인 금액 <b>' + fmtWon(total) + '</b></span></div>'
+      + '<div class="vactions" role="group" aria-label="기준 기간">'
+      +   STALE_OPTIONS.map(function(d){
+            return '<button class="btn small' + (d === days ? "" : " ghost") + '" type="button" data-stale="days" data-days="' + d + '" aria-pressed="' + (d === days ? "true" : "false") + '">최근 사입 ' + d + '일</button>';
+          }).join("")
+      + '</div>'
+      + '</div>';
+    if (!prods.length){
+      return html + '<div class="empty"><b>악성재고 의심 약이 없습니다</b>최근 ' + days + '일 안에 사입했거나 이미 소진·반품 처리된 약만 남아 있습니다.</div>';
+    }
+    /* 카드 — 제품 금액 큰 순서의 묶음(로트·유효기한이 같은 사입 건)을 그대로 카드로 보여 준다 */
+    var cards = [];
+    prods.forEach(function(p){
+      var gs = (p.groups || []).slice().sort(function(a, b){ return groupAmount(b) - groupAmount(a); });
+      gs.forEach(function(g){ cards.push(g); });
+    });
+    var limit = Math.max(1, ui.limit || PAGE);
+    var shown = cards.slice(0, limit);
+    var head = '<div class="list-head"><span>목록 <b>' + cards.length + '</b>건</span>'
+      + '<span>· 제품 ' + prods.length + '개</span>'
+      + '<span>· 묶인 금액 큰 순</span>'
+      + '<span>· ' + shown.length + '건 표시</span></div>';
+    html += head + shown.map(function(g){ return cardHTML(g.primary, g); }).join("");
+    if (cards.length > shown.length){
+      /* 전체 펼치기는 두지 않는다 — 후보가 수천 건이면 한 번에 다 그리다 브라우저가 멈춘다 */
+      html += '<div class="more">'
+        + '<button class="btn" type="button" data-stale="more">더보기 — ' + shown.length + ' / ' + cards.length + '건</button>'
+        + '</div>';
+    }
+    return html;
+  }
+
+  /* 👀 확인 후 확정 한 건 — 목록 키에 id 를 더한다(사입 건 키를 새로 만들지 않는다) */
+  function confirmOkOne(id){
+    if (!id) return;
+    var list = readConfirmIdList(CONFIRM_OK_KEY);
+    var at = -1;
+    for (var i = 0; i < list.length; i++){ if (confirmEntryId(list[i]) === id){ at = i; break; } }
+    if (at < 0) list.push(id + "|" + isoOfOffset(0));
+    if (!saveConfirmList("ok", list)){ saveFailedToast(); return; }
+    patchItemCache(id);
+    showUndoMany([{ kind: "confirmOk", id: id }], "✅ 확인 후 확정 — 심평원 확정으로 올렸습니다");
+    render();
+  }
+  /* 🙈 숨김 / 숨김 풀기 — 같은 목록 키 방식 */
+  function confirmHideOne(id, hide){
+    if (!id) return;
+    var list = readConfirmIdList(CONFIRM_HIDE_KEY);
+    var at = list.indexOf(id);
+    if (hide && at < 0) list.push(id);
+    if (!hide && at >= 0) list.splice(at, 1);
+    if (!saveConfirmList("hide", list)){ saveFailedToast(); return; }
+    /* 예전 사입 건 키에 숨김 표시가 남아 있으면 함께 푼다 */
+    if (!hide && stateOf(id).confirmHidden) patchState(id, { confirmHidden: false });
+    verCache = null;
+    render();
+    toast(hide ? "🙈 확인 후 확정에서 숨겼습니다 — '숨긴 확인 n건'에서 되돌립니다" : "확인 후 확정 목록에 다시 올렸습니다");
+  }
+  /* 🧹 지난 보고 모두 숨기기 — 오늘 이전에 보고된 심평원 반품 보고를 기준일(kretCutoff = 오늘)
+     이전으로 숨긴다. 저장은 규칙 키 하나(kretCutoffDate)만 쓰고 사입 자료·사입 건 상태는 건드리지 않는다.
+     되돌리기는 되돌리기 막대 · 반품 누락 확인 막대의 '해제(다시 보기)' · ⚙ 설정에서. */
+  function confirmHidePastReports(){
+    var today = todayStr();
+    var prev = readKretCutoff();
+    if (prev === today){ toast("이미 오늘 이전 보고는 숨겨져 있습니다"); render(); return; }
+    var n = (verification().activeReported || []).length;
+    if (!n){ toast("숨길 확인 후 확정 보고가 없습니다"); render(); return; }
+    setKretCutoff(today);
+    render();
+    showUndoMany([{ kind: "kretCut", prev: prev }],
+      "🧹 오늘(" + fmtDate(today) + ") 이전 보고 " + n + "건을 확인 후 확정에서 숨겼습니다 — 되돌리기 가능");
   }
 
   function verifyHTML(){
@@ -4986,6 +5249,22 @@
       return;
     }
 
+    var stb = target.closest("[data-stale]");
+    if (stb){
+      var sact = stb.getAttribute("data-stale");
+      if (sact === "days"){
+        var sd = parseInt(stb.getAttribute("data-days"), 10);
+        if (sd === 90 || sd === 180 || sd === 365){
+          ui.staleDays = sd;
+          try { sessionStorage.setItem("px.staleDays", String(sd)); } catch(e){}
+        }
+      } else {
+        ui.limit = (ui.limit || PAGE) + PAGE;
+      }
+      render();
+      return;
+    }
+
     var v = target.closest("[data-vact]");
     if (v){
       var vact = v.getAttribute("data-vact");
@@ -5021,24 +5300,14 @@
       }
       if (vact === "statusjson"){ exportStatusJSON(); return; }
       if (vact === "confirmok"){
-        /* 👀 확인 후 확정 — 반품 보냄 없이도 심평원 보고와 맞으면 사용자가 직접 확정 */
-        markStatus(v.getAttribute("data-id"), "verified", "✅ 확인 후 확정 — 심평원 확정으로 올렸습니다");
+        /* 👀 확인 후 확정 — 반품 보냄 없이도 심평원 보고와 맞으면 사용자가 직접 확정.
+           사입 건 키(px.v1.item.<id>)를 새로 쓰지 않고 목록 키 하나(rule.confirmOkIds)에 모은다 */
+        confirmOkOne(v.getAttribute("data-id"));
         return;
       }
-      if (vact === "confirmhide"){
-        patchState(v.getAttribute("data-id"), { confirmHidden: true });
-        invalidate();
-        render();
-        toast("🙈 확인 후 확정에서 숨겼습니다 — '숨긴 확인 n건'에서 되돌립니다");
-        return;
-      }
-      if (vact === "confirmunhide"){
-        patchState(v.getAttribute("data-id"), { confirmHidden: false });
-        invalidate();
-        render();
-        toast("확인 후 확정 목록에 다시 올렸습니다");
-        return;
-      }
+      if (vact === "confirmhide"){ confirmHideOne(v.getAttribute("data-id"), true); return; }
+      if (vact === "confirmunhide"){ confirmHideOne(v.getAttribute("data-id"), false); return; }
+      if (vact === "confirmoldhide"){ confirmHidePastReports(); return; }
       if (vact === "confirmhidden"){
         ui.confirmHidden = !ui.confirmHidden;
         render();
@@ -8492,6 +8761,13 @@
     if (kretHiddenStored !== null && kretHiddenStored !== undefined){
       doc.rules.values.hiddenKretKeys = readHiddenKretKeys();
     }
+    /* 확인 후 확정·숨김 목록 — 저장 값이 있으면 그대로 보낸다("id|확정일" 또는 id) */
+    if (store.get(CONFIRM_OK_KEY, null) !== null){
+      doc.rules.values.confirmOkIds = readConfirmIdList(CONFIRM_OK_KEY);
+    }
+    if (store.get(CONFIRM_HIDE_KEY, null) !== null){
+      doc.rules.values.confirmHiddenIds = readConfirmIdList(CONFIRM_HIDE_KEY);
+    }
     var s = getSchedule();
     doc.schedule.values = {
       frequency: s.frequency, time: s.time, days: s.days.slice(),
@@ -8649,6 +8925,23 @@
           if (keysIn.length !== keysNow.length ||
               keysIn.some(function(x, ix){ return keysNow[ix] !== x; })){
             store.set(KRET_HIDDEN_KEY, keysIn);
+          }
+        }
+        /* 확인 후 확정·숨김 목록 — 배열이면 통째로 바뀌는 값(없는 상태 파일은 건드리지 않는다) */
+        if (Object.prototype.toString.call(rv.confirmOkIds) === "[object Array]"){
+          var coNow = readConfirmIdList(CONFIRM_OK_KEY);
+          var coIn = rv.confirmOkIds.map(function(x){ return String(x === null || x === undefined ? "" : x).trim(); })
+                                    .filter(function(x){ return !!x && x.length <= 120; });
+          if (coIn.slice(-CONFIRM_LIST_MAX).join("\n") !== coNow.join("\n")){
+            store.set(CONFIRM_OK_KEY, coIn.slice(-CONFIRM_LIST_MAX));
+          }
+        }
+        if (Object.prototype.toString.call(rv.confirmHiddenIds) === "[object Array]"){
+          var chNow = readConfirmIdList(CONFIRM_HIDE_KEY);
+          var chIn = rv.confirmHiddenIds.map(function(x){ return String(x === null || x === undefined ? "" : x).trim(); })
+                                        .filter(function(x){ return !!x && x.length <= 120; });
+          if (chIn.slice(-CONFIRM_LIST_MAX).join("\n") !== chNow.join("\n")){
+            store.set(CONFIRM_HIDE_KEY, chIn.slice(-CONFIRM_LIST_MAX));
           }
         }
         store.set(RULE_AT, String(rules.updatedAt || ""));
@@ -8826,6 +9119,7 @@
     } catch(e){}
     applyRules();          /* 저장된 기준(px.v1.rule.*)을 먼저 임는다 */
     bootUserState();       /* 최신 상태 씨앗·PC 상태 파일을 먼저 합친다(최신 우선) */
+    try { reclaimStorage(); } catch(e){}   /* 저장 값 5,000개 상한 대비 — 확인 후 확정 기록을 목록 키 하나로 모은다 */
     exposePcSyncHooks();   /* PC 화면이면 서버의 '지금 앱과 동기화' 버튼에 상태를 열어 준다 */
     var now = new Date();
     document.getElementById("todayTag").textContent = toISO(new Date(todayUTC())).replace(/-/g, ".");
