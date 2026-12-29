@@ -974,6 +974,95 @@
   @media (prefers-reduced-motion: reduce){
     *{transition:none !important;animation:none !important}
   }
+  /* ---------- 📋 법정장부 (불량의약품 처리대장 · 마약류 저장시설 점검부) ---------- */
+  .lghead .lgswitch{margin-top:10px}
+  .lgbox{overflow:visible}
+  .lgform{padding:12px 13px 13px;min-width:0}
+  .lgform .field.full{margin-top:9px}
+  .lgform .field.full:first-child{margin-top:0}
+  .lgform .formrow:first-child{margin-top:0}
+  .lgform textarea{width:100%;border:1px solid var(--line-2);background:var(--paper);border-radius:9px;padding:9px 10px;font-size:14px;font-family:inherit;color:var(--ink);resize:vertical;min-height:52px;line-height:1.5}
+  .lgform textarea::placeholder{color:var(--ink-3)}
+  .lgform .field select{width:100%;border:1px solid var(--line-2);background:var(--paper);border-radius:9px;padding:9px 10px;font-size:14px;font-family:inherit;color:var(--ink)}
+  .lgsug{display:flex;flex-direction:column;gap:5px;margin-top:6px;min-width:0}
+  .lgsugitem{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;min-width:0;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 10px;cursor:pointer;font-size:13px}
+  .lgsugitem:hover,.lgsugitem:focus-visible{border-color:var(--green);background:var(--green-soft)}
+  .lgsugitem b{font-weight:750;overflow-wrap:anywhere;max-width:100%}
+  .lgsugitem span{font-size:11px;color:var(--ink-3);font-family:var(--mono);overflow-wrap:anywhere;max-width:100%;text-align:left}
+  .lgactions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:10px}
+  .lghintline{flex:1 1 100%;font-size:11px}
+  .lgtools{display:flex;flex-direction:column;gap:7px;margin-top:12px;min-width:0}
+  .lgfilter{display:flex;flex-wrap:wrap;align-items:center;gap:6px;min-width:0}
+  .lgfilter select,.lgfilter input{flex:1 1 110px;min-width:0;border:1px solid var(--line-2);background:var(--card);border-radius:9px;padding:8px 9px;font-size:13px;font-family:inherit;color:var(--ink)}
+  .lgfilter .tilde{flex:0 0 auto;color:var(--ink-3);font-size:12px}
+  .lgrows{display:flex;flex-direction:column;gap:8px;min-width:0}
+  .lgrow{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:10px 12px;box-shadow:var(--shadow);min-width:0}
+  .lgrow-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;min-width:0}
+  .lgno{flex:0 0 auto;font-family:var(--mono);font-size:10.5px;font-weight:800;color:var(--green-2);background:var(--green-soft);border-radius:6px;padding:1px 6px}
+  .lgtitle{font-size:14px;font-weight:800;letter-spacing:-.01em;overflow-wrap:anywhere;min-width:0}
+  .lgbadge{flex:0 0 auto;font-size:11px;font-weight:750;border:1px solid var(--amber);color:var(--amber);background:var(--amber-soft);border-radius:999px;padding:1px 8px;margin-left:auto}
+  .lgmeta{font-size:11.5px;color:var(--ink-3);margin-top:4px;overflow-wrap:anywhere;line-height:1.5}
+  .lgdetail{font-size:12.5px;color:var(--ink);margin-top:5px;overflow-wrap:anywhere;line-height:1.55;white-space:pre-wrap}
+  .lgrow-acts{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:7px}
+  .lgwarn{flex:1 1 100%;font-size:11.5px;font-weight:700;color:var(--red);line-height:1.5}
+  .lgweek{margin-top:12px;border-radius:12px;padding:9px 12px;font-size:12.5px;font-weight:750;line-height:1.45}
+  .lgweek.warn{background:var(--amber-soft);border:1px solid var(--amber);color:var(--amber)}
+  .lgweek.ok{background:var(--green-soft);border:1px solid var(--green);color:var(--green-2)}
+  .lgchecks{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+  .lgcheck{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--paper);min-width:0}
+  .lgcheck.issue{border-color:var(--red);background:var(--red-soft)}
+  .lgcheck-head{display:flex;align-items:center;gap:8px;justify-content:space-between;min-width:0}
+  .lgcheck-label{font-size:12.5px;font-weight:750;color:var(--ink)}
+  .lgcheck input{width:100%;margin-top:7px;border:1px solid var(--line-2);background:var(--card);border-radius:8px;padding:8px 9px;font-size:13px;font-family:inherit;color:var(--ink)}
+  .lgsignrow{display:flex;gap:9px;align-items:flex-start;flex-wrap:wrap;min-width:0;margin-top:2px}
+  .lgsign{background:#fff;border:1px dashed var(--line-2);border-radius:10px;width:240px;max-width:100%;height:64px;touch-action:none;flex:0 1 auto}
+  .lgsignside{display:flex;flex-direction:column;gap:5px;min-width:0;flex:1 1 110px;align-items:flex-start}
+  .lgsignside .hint{font-size:11px;line-height:1.45}
+  .lgsignimg{height:22px;max-width:110px;vertical-align:middle;border:1px solid var(--line);border-radius:5px;background:#fff}
+  .lgnar3{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:6px}
+  .lgnar-item{font-size:12px;color:var(--ink-2);line-height:1.45;overflow-wrap:anywhere;flex:1 1 150px;min-width:0}
+  .lgnar-item em{font-style:normal;font-weight:750;color:var(--ink-3);margin-right:6px;font-size:11px}
+  .lgnar-item.issue{color:var(--red);font-weight:700}
+
+  /* ---------- A4 인쇄 미리보기 ---------- */
+  .lgprint{position:fixed;inset:0;z-index:80;background:rgba(12,18,16,.72);overflow:auto;-webkit-overflow-scrolling:touch}
+  .lgprint[hidden]{display:none}
+  .lgprint-bar{position:sticky;top:0;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:8px 10px;background:var(--card);border-bottom:1px solid var(--line)}
+  .lgprint-bar b{font-size:12.5px;font-weight:800;min-width:0;overflow-wrap:anywhere}
+  .lgprint-hint{font-size:11px;color:var(--ink-3);margin-right:auto}
+  .lgprint-stage{padding:8px}
+  .lgprint-fit{position:relative;overflow:hidden;margin:0 auto;background:#fff;box-shadow:0 12px 30px -12px rgba(0,0,0,.6)}
+  .lgdoc{background:#fff;color:#000;font-family:var(--sans);line-height:1.35;box-sizing:border-box;padding:10mm}
+  .lgdoc-port{width:210mm}
+  .lgdoc-land{width:297mm;padding:9mm}
+  .lgdoc h1{margin:0;text-align:center;font-size:20pt;font-weight:800;letter-spacing:.08em;color:#000;white-space:normal;line-height:1.3}
+  .lgdoc-head{text-align:center;margin-bottom:6mm}
+  .lgdoc-head-land{position:relative;border-bottom:2px solid #000;padding-bottom:3mm;margin-bottom:4mm}
+  .lgdoc-ref{position:absolute;right:0;top:0;font-size:9pt;font-weight:700}
+  .lgdoc-pharm{font-size:11pt;font-weight:700;margin-bottom:2mm}
+  .lgdoc-sub{display:flex;flex-wrap:wrap;justify-content:center;gap:2mm 8mm;font-size:9pt;margin-top:2.5mm}
+  .lgdoc-sub2{font-size:9pt;margin-top:1.5mm}
+  .lgtable{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8pt}
+  .lgtable th,.lgtable td{border:1px solid #000;padding:3px 4px;vertical-align:middle;text-align:left;word-break:break-word;overflow-wrap:anywhere;color:#000}
+  .lgtable th{background:#f2f2f2;font-weight:700;text-align:center;font-size:8pt}
+  .lgtable td.c{text-align:center}
+  .lgtable-def{font-size:7.5pt}
+  .lgtable-narc{font-size:9pt}
+  .lgtable-narc th,.lgtable-narc td{padding:5px 6px}
+  .lgprint-empty{color:#555}
+  .lgprint-sign{max-height:34px;max-width:110px;display:inline-block}
+  .lgdoc-note{font-size:8.5pt;margin-top:3mm;line-height:1.5}
+  @media print{
+    html,body{background:#fff !important;overflow:visible !important}
+    #ledgerPrint{display:none !important}
+    body.lgprint-open > :not(#ledgerPrint){display:none !important}
+    body.lgprint-open #ledgerPrint{display:block !important;position:static !important;inset:auto !important;background:#fff !important;overflow:visible !important;z-index:auto !important}
+    body.lgprint-open .lgprint-bar{display:none !important}
+    body.lgprint-open .lgprint-stage{padding:0 !important;overflow:visible !important}
+    body.lgprint-open .lgprint-fit{width:auto !important;height:auto !important;overflow:visible !important;box-shadow:none !important;margin:0 !important;background:#fff !important}
+    body.lgprint-open .lgdoc{width:auto !important;padding:0 !important;transform:none !important;box-shadow:none !important}
+    body.lgprint-open .lgtable th{background:#f2f2f2 !important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
 </style>
 </head>
 <body>
@@ -1030,6 +1119,7 @@
           <button class="tab" role="tab" data-tab="verified" aria-selected="false">✅ 심평원 확정<span class="c" data-count="verified">0</span></button>
           <button class="tab" role="tab" data-tab="verify" aria-selected="false">🔍 반품 누락 확인<span class="c" data-count="verify">0</span></button>
           <button class="tab" role="tab" data-tab="stale" aria-selected="false">🐢 악성재고<span class="c" data-count="stale">0</span></button>
+          <button class="tab" role="tab" data-tab="ledger" aria-selected="false">📋 법정장부</button>
         </div>
       </div>
       <!-- 오늘·기한 도래 재주문 예정 — 1건이라도 있으면 탭 바로 아래에 크게 뜨고, 없으면 숨는다 -->
@@ -3374,6 +3464,7 @@
     if (ui.tab === "verified") return i.isVerified;
     if (ui.tab === "verify") return false;
     if (ui.tab === "stale") return false;   /* 🐢 악성재고는 제품 단위로 따로 추린다(staleHTML) */
+    if (ui.tab === "ledger") return false;  /* 📋 법정장부는 사입 목록과 따로 그린다(ledgerHTML) */
     return i.isActive && i.isFocus && i.returnDday >= 0;   /* 🚨 관리 대상 품목 */
   }
   function visible(){
@@ -4288,7 +4379,14 @@
 
     var box = document.getElementById("list");
     var vbar = document.querySelector(".viewbar");
-    if (vbar) vbar.style.display = (ui.tab === "stale") ? "none" : "";
+    if (vbar) vbar.style.display = (ui.tab === "stale" || ui.tab === "ledger") ? "none" : "";
+    var lgSearchBar = document.querySelector(".searchbar");
+    if (lgSearchBar) lgSearchBar.style.display = (ui.tab === "ledger") ? "none" : "";
+    if (ui.tab === "ledger"){
+      box.innerHTML = ledgerHTML();
+      ledgerAfterRender();
+      return;
+    }
     if (ui.tab === "verify"){
       box.innerHTML = verifyHTML();
       return;
@@ -4515,6 +4613,11 @@
         var okPrev = readConfirmIdList(CONFIRM_OK_KEY).filter(function(x){ return confirmEntryId(x) !== en.id; });
         saveConfirmList("ok", okPrev);
         patchItemCache(en.id);
+        return;
+      }
+      if (en.kind === "ledger"){
+        /* 📋 법정장부 기록 되돌리기 — 삭제 직전 목록을 그대로 되돌려 놓는다 */
+        store.set(en.key, { updatedAt: nowStamp(), rows: en.prev || [] });
         return;
       }
       if (en.kind === "prod"){
@@ -4821,6 +4924,774 @@
     render();
   }
 
+  /* =======================================================
+     📋 법정장부 — 불량의약품 처리대장 · 의료용 마약류 저장시설 점검부
+       · 저장은 장부마다 목록 키 하나만 쓴다 — px.v1.ledger.defect · px.v1.ledger.narcotic
+         (건별 키를 만들면 저장 값 5,000개 상한에 걸리므로 건별 키는 쓰지 않는다)
+       · 불량의약품 처리대장: 「의약품 등의 안전에 관한 규칙」 제62조제4호 · 1년 보존
+       · 의료용 마약류 저장시설 점검부: 「마약류 관리에 관한 법률 시행규칙」 [별지 제24호서식] · 2년 보존
+     ======================================================= */
+  var LEDGER_DEFECT_KEY = "ledger.defect";
+  var LEDGER_NARC_KEY = "ledger.narcotic";
+  var LEDGER_ACTIONS = ["교환", "반품", "폐기"];
+  var LEDGER_PHARMACY = "남문약국";
+  var LEDGER_CHECKER_DEFAULT = "김선홍";
+  var LEDGER_NARC_COLS = [
+    { f: "fac", t: "facT", label: "저장시설" },
+    { f: "stock", t: "stockT", label: "재고량" },
+    { f: "other", t: "otherT", label: "그 밖의" }
+  ];
+  var ledgerUi = {
+    kind: "defect",      /* defect | narcotic */
+    editId: null,
+    matchQ: "",
+    matches: null,
+    delPending: null,
+    d: { name: "", lot: "", expiry: "", wholesaler: "", date: "", qty: "", detail: "", action: "교환", handledOn: "", checker: LEDGER_CHECKER_DEFAULT },
+    n: { at: "", checker: LEDGER_CHECKER_DEFAULT, sign: "", fac: 0, stock: 0, other: 0, facT: "", stockT: "", otherT: "" }
+  };
+
+  function ledgerPad2(n){ return (n < 10 ? "0" : "") + n; }
+  function ledgerToday(){ return toISO(new Date(todayUTC())); }
+  function ledgerLocalDate(d){ return d.getFullYear() + "-" + ledgerPad2(d.getMonth() + 1) + "-" + ledgerPad2(d.getDate()); }
+  function ledgerNowInput(){
+    var d = new Date();
+    return ledgerLocalDate(d) + "T" + ledgerPad2(d.getHours()) + ":" + ledgerPad2(d.getMinutes());
+  }
+  function ledgerNewId(prefix){ return prefix + "-" + Date.now().toString(36) + "-" + Math.floor(Math.random() * 46656).toString(36); }
+
+  /* 목록 키 하나 읽기 — { updatedAt, rows } */
+  function ledgerReadRows(key){
+    var v = store.get(key, null);
+    if (!v) return { updatedAt: "", rows: [] };
+    if (Object.prototype.toString.call(v) === "[object Array]") return { updatedAt: "", rows: v };
+    if (typeof v !== "object") return { updatedAt: "", rows: [] };
+    return { updatedAt: String(v.updatedAt || ""), rows: Object.prototype.toString.call(v.rows) === "[object Array]" ? v.rows : [] };
+  }
+  /* 상태 파일로 들어온 기록 다듬기 — 문자열 길이만 자르고 모양은 그대로 둔다 */
+  function ledgerCleanRows(rows){
+    var out = [];
+    (rows || []).forEach(function(r){
+      if (!r || typeof r !== "object") return;
+      var o = { id: String(r.id || "").slice(0, 60) };
+      if (!o.id) return;
+      Object.keys(r).forEach(function(k){
+        if (k === "id") return;
+        var v = r[k];
+        if (v === null || v === undefined){ o[k] = ""; return; }
+        if (typeof v === "number" || typeof v === "boolean"){ o[k] = v; return; }
+        o[k] = String(v).slice(0, k === "sign" ? 40000 : 600);
+      });
+      out.push(o);
+    });
+    return out;
+  }
+  /* 저장 성공 → 직전 목록(배열) 돌려줌(되돌리기용) · 실패 → false + 경고 */
+  function ledgerSaveRows(key, rows){
+    var prev = ledgerReadRows(key).rows;
+    if (!store.set(key, { updatedAt: nowStamp(), rows: rows })){ saveFailedToast(); return false; }
+    return prev;
+  }
+
+  /* ---------- 불량의약품 처리대장 ---------- */
+  function ledgerDefectYears(rows){
+    var ys = {};
+    rows.forEach(function(r){ var y = String(r.date || "").slice(0, 4); if (/^\d{4}$/.test(y)) ys[y] = 1; });
+    var cur = String(ledgerToday()).slice(0, 4);
+    ys[cur] = 1;
+    return Object.keys(ys).sort().reverse();
+  }
+  function ledgerDefectFiltered(){
+    var rows = ledgerReadRows(LEDGER_DEFECT_KEY).rows;
+    var y = ledgerUi.year, from = ledgerUi.from, to = ledgerUi.to;
+    return rows.filter(function(r){
+      var d = String(r.date || "").slice(0, 10);
+      if (y && d.slice(0, 4) !== y) return false;
+      if (from && d < from) return false;
+      if (to && d > to) return false;
+      return true;
+    }).sort(function(a, b){ return String(a.date || "").localeCompare(String(b.date || "")) || String(a.id).localeCompare(String(b.id)); });
+  }
+  function ledgerSearchNow(q){
+    var s = String(q || "").trim();
+    ledgerUi.matchQ = s;
+    if (!s){ ledgerUi.matches = null; return; }
+    var out = [], seen = {};
+    var parsed = null;
+    try { parsed = parseDrugBarcode(s); } catch(e){ parsed = null; }
+    var all = allItems();
+    var isBarcode = !!(parsed && (parsed.gtin || parsed.code || parsed.lot) && parsed.kind !== "text");
+    if (isBarcode){
+      var needleG = parsed.gtin ? rsNormGtin(parsed.gtin) : "";
+      var needleL = String(parsed.lot || "").trim().toLowerCase();
+      var i, it;
+      for (i = 0; i < all.length && out.length < 8; i++){
+        it = all[i];
+        if (needleG && rsSameGtin(it.gtin, needleG) && (!needleL || String(it.lot || "").trim().toLowerCase() === needleL)){
+          out.push({ name: it.name, lot: it.lot || "", expiry: it.expiry || (parsed.expiry || ""), wholesaler: it.wholesaler || "" });
+        }
+      }
+      if (!out.length && needleL){
+        for (i = 0; i < all.length && out.length < 8; i++){
+          it = all[i];
+          if (String(it.lot || "").trim().toLowerCase() === needleL && (!needleG || rsSameGtin(it.gtin, needleG))){
+            out.push({ name: it.name, lot: it.lot || "", expiry: it.expiry || (parsed.expiry || ""), wholesaler: it.wholesaler || "" });
+          }
+        }
+      }
+      if (!out.length && parsed.code){
+        for (i = 0; i < all.length && out.length < 8; i++){
+          it = all[i];
+          if (String(it.code || "") === String(parsed.code)) out.push({ name: it.name, lot: it.lot || "", expiry: it.expiry || "", wholesaler: it.wholesaler || "" });
+        }
+      }
+    } else {
+      var terms = s.toLowerCase().split(/\s+/);
+      var k, a, hay, ok, t;
+      for (k = 0; k < all.length && out.length < 8; k++){
+        a = all[k];
+        hay = (a.name + " " + (a.lot || "") + " " + (a.code || "") + " " + (a.wholesaler || "")).toLowerCase();
+        ok = true;
+        for (t = 0; t < terms.length; t++){ if (terms[t] && hay.indexOf(terms[t]) < 0){ ok = false; break; } }
+        if (ok) out.push({ name: a.name, lot: a.lot || "", expiry: a.expiry || "", wholesaler: a.wholesaler || "" });
+      }
+    }
+    ledgerUi.matches = out.filter(function(x){
+      var key = x.name + "|" + x.lot + "|" + x.expiry + "|" + x.wholesaler;
+      if (seen[key]) return false;
+      seen[key] = 1;
+      return true;
+    });
+  }
+  function ledgerSuggestHTML(){
+    var m = ledgerUi.matches;
+    if (!ledgerUi.matchQ) return "";
+    if (!m || !m.length) return '<div class="hint">사입내역에서 찾은 약이 없어요 — 적은 그대로 수기 기록으로 저장할 수 있습니다.</div>';
+    return m.slice(0, 8).map(function(it, ix){
+      var bits = [];
+      if (it.lot) bits.push("로트 " + it.lot);
+      if (it.expiry) bits.push("유효 " + fmtDate(it.expiry));
+      if (it.wholesaler) bits.push(it.wholesaler);
+      return '<button class="lgsugitem" type="button" data-lg="pick" data-ix="' + ix + '">'
+        + '<b>' + esc(it.name) + '</b>'
+        + '<span>' + esc(bits.join(" · ")) + '</span>'
+        + '</button>';
+    }).join("");
+  }
+  function ledgerRenderSuggest(){
+    var box = document.getElementById("lgSug");
+    if (box) box.innerHTML = ledgerSuggestHTML();
+  }
+  function ledgerDefSave(){
+    var d = ledgerUi.d;
+    var name = String(d.name || "").trim();
+    if (!name){ toast("제품명을 적어 주세요"); return; }
+    var date = validISODate(d.date) || ledgerToday();
+    var expRaw = String(d.expiry || "").trim();
+    var exp = "";
+    if (expRaw){
+      exp = parseExpiryInput(expRaw);
+      if (!exp){ toast("유효기간을 읽지 못했어요 — 예: 270531 또는 2027-05-31"); return; }
+    }
+    var handled = validISODate(d.handledOn) || "";
+    var checker = String(d.checker || "").trim() || LEDGER_CHECKER_DEFAULT;
+    var action = LEDGER_ACTIONS.indexOf(d.action) >= 0 ? d.action : "교환";
+    var rows = ledgerReadRows(LEDGER_DEFECT_KEY).rows.slice();
+    if (ledgerUi.editId){
+      var editId = ledgerUi.editId, found = false;
+      rows = rows.map(function(r){
+        if (r.id !== editId) return r;
+        found = true;
+        return { id: r.id, date: date, name: name, lot: String(d.lot || "").trim(), expiry: exp, wholesaler: String(d.wholesaler || "").trim(),
+                 qty: String(d.qty || "").trim(), detail: String(d.detail || "").trim(), action: action, handledOn: handled,
+                 checker: checker, createdAt: r.createdAt || "", updatedAt: nowStamp() };
+      });
+      if (!found){ toast("수정할 기록을 찾지 못했습니다"); ledgerUi.editId = null; render(); return; }
+      if (!ledgerSaveRows(LEDGER_DEFECT_KEY, rows)) return;
+      toast("불량의약품 기록을 수정했습니다");
+      ledgerUi.editId = null;
+    } else {
+      rows.push({ id: ledgerNewId("d"), date: date, name: name, lot: String(d.lot || "").trim(), expiry: exp, wholesaler: String(d.wholesaler || "").trim(),
+                  qty: String(d.qty || "").trim(), detail: String(d.detail || "").trim(), action: action, handledOn: handled,
+                  checker: checker, createdAt: nowStamp(), updatedAt: nowStamp() });
+      if (!ledgerSaveRows(LEDGER_DEFECT_KEY, rows)) return;
+      toast("불량의약품 처리대장에 기록했습니다");
+    }
+    /* 다음 기록을 위해 제품 칸만 비운다 — 날짜·확인자·조치는 방금 쓴 값을 그대로 둔다 */
+    ledgerUi.d = { name: "", lot: "", expiry: "", wholesaler: "", date: date, qty: "", detail: "", action: action, handledOn: "", checker: checker };
+    ledgerUi.matchQ = ""; ledgerUi.matches = null;
+    render();
+  }
+  function ledgerDefEditStart(id){
+    var rows = ledgerReadRows(LEDGER_DEFECT_KEY).rows, r = null;
+    for (var i = 0; i < rows.length; i++){ if (rows[i].id === id){ r = rows[i]; break; } }
+    if (!r) return;
+    ledgerUi.editId = id;
+    ledgerUi.d = { name: r.name || "", lot: r.lot || "", expiry: r.expiry || "", wholesaler: r.wholesaler || "", date: r.date || ledgerToday(),
+                   qty: r.qty || "", detail: r.detail || "", action: LEDGER_ACTIONS.indexOf(r.action) >= 0 ? r.action : "교환",
+                   handledOn: r.handledOn || "", checker: r.checker || LEDGER_CHECKER_DEFAULT };
+    ledgerUi.matchQ = ""; ledgerUi.matches = null;
+    render();
+    try { scrollToPanel("lgDefForm"); } catch(e){}
+  }
+  function ledgerDefDelete(id){
+    var rows = ledgerReadRows(LEDGER_DEFECT_KEY).rows;
+    var next = rows.filter(function(r){ return r.id !== id; });
+    if (next.length === rows.length) return;
+    var prev = ledgerSaveRows(LEDGER_DEFECT_KEY, next);
+    if (!prev) return;
+    if (ledgerUi.editId === id) ledgerUi.editId = null;
+    showUndoMany([{ kind: "ledger", key: LEDGER_DEFECT_KEY, prev: prev }], "기록을 삭제했습니다 — 되돌리기 가능");
+    render();
+  }
+  function ledgerDefRowHTML(r, no){
+    var meta = "발생 " + esc(fmtDate(r.date || ""));
+    if (r.qty) meta += " · 수량 " + esc(r.qty);
+    if (r.handledOn) meta += " · 처리 " + esc(fmtDate(r.handledOn));
+    var lotline = [r.lot ? "로트 " + r.lot : "", r.expiry ? "유효 " + fmtDate(r.expiry) : "", r.wholesaler].filter(Boolean).join(" · ");
+    return '<div class="lgrow" data-id="' + esc(r.id) + '">'
+      + '<div class="lgrow-top"><span class="lgno num">' + no + '</span><b class="lgtitle">' + esc(r.name || "") + '</b>'
+      +   (r.action ? '<span class="lgbadge">' + esc(r.action) + '</span>' : '') + '</div>'
+      + '<div class="lgmeta">' + meta + '</div>'
+      + (lotline ? '<div class="lgmeta">' + esc(lotline) + '</div>' : '')
+      + (r.detail ? '<div class="lgdetail">' + esc(r.detail) + '</div>' : '')
+      + '<div class="lgmeta">확인 ' + esc(r.checker || "") + '</div>'
+      + '<div class="lgrow-acts">'
+      +   '<button class="btn small" type="button" data-lg="defedit" data-id="' + esc(r.id) + '">수정</button>'
+      +   '<button class="btn small ghost danger" type="button" data-lg="defdel" data-id="' + esc(r.id) + '">삭제</button>'
+      + '</div>'
+      + '</div>';
+  }
+  function ledgerSwitchHTML(){
+    var k = ledgerUi.kind;
+    return '<div class="vactions lgswitch" role="group" aria-label="법정장부 종류">'
+      + '<button class="btn small' + (k === "defect" ? "" : " ghost") + '" type="button" data-lg="kind" data-kind="defect" aria-pressed="' + (k === "defect" ? "true" : "false") + '">불량의약품 처리대장</button>'
+      + '<button class="btn small' + (k === "narcotic" ? "" : " ghost") + '" type="button" data-lg="kind" data-kind="narcotic" aria-pressed="' + (k === "narcotic" ? "true" : "false") + '">마약류 저장시설 점검부</button>'
+      + '</div>';
+  }
+  function ledgerDefectHTML(){
+    var rowsAll = ledgerReadRows(LEDGER_DEFECT_KEY).rows;
+    var rows = ledgerDefectFiltered();
+    var d = ledgerUi.d;
+    if (!d.date) d.date = ledgerToday();
+    var editing = !!ledgerUi.editId;
+    var years = ledgerDefectYears(rowsAll);
+    var html = '<div class="vhead lghead">'
+      + '<h2>📋 법정장부</h2>'
+      + ledgerSwitchHTML()
+      + '<p>불량의약품 처리대장 — 「의약품 등의 안전에 관한 규칙」 제62조제4호 · <b>1년 보존</b> · 약국명 <b>' + esc(LEDGER_PHARMACY) + '</b></p>'
+      + '<div class="vmeta"><span>기록 <b>' + rowsAll.length + '</b>건</span>' + (rows.length !== rowsAll.length ? '<span>지금 조건 <b>' + rows.length + '</b>건</span>' : '') + '</div>'
+      + '</div>'
+      + '<section class="vgroup lgbox" id="lgDefForm">'
+      + '<div class="vgroup-head"><span class="dotc"></span>' + (editing ? '✏️ 기록 수정' : '➕ 기록 추가') + '<span class="n">' + (editing ? '수정 중' : '바코드·제품명 찾기 또는 수기 입력') + '</span></div>'
+      + '<div class="lgform">'
+      +   '<div class="field full">'
+      +     '<label for="lgDefName">제품명 · 바코드 (찾으면 아래 목록에서 골라 자동으로 채워요)</label>'
+      +     '<input id="lgDefName" data-lgf="d.name" type="text" autocomplete="off" spellcheck="false" value="' + esc(d.name) + '" placeholder="제품명 또는 바코드 — (01)…(17)…(10)…">'
+      +     '<div id="lgSug" class="lgsug" role="listbox" aria-label="사입내역에서 찾은 약">' + (ledgerUi.matchQ ? ledgerSuggestHTML() : '') + '</div>'
+      +   '</div>'
+      +   '<div class="formrow">'
+      +     '<div class="field"><label for="lgDefLot">제조번호(로트)</label><input id="lgDefLot" data-lgf="d.lot" type="text" autocomplete="off" value="' + esc(d.lot) + '"></div>'
+      +     '<div class="field"><label for="lgDefExp">유효기간</label><input id="lgDefExp" data-lgf="d.expiry" type="text" autocomplete="off" inputmode="numeric" value="' + esc(d.expiry) + '" placeholder="예: 270531"></div>'
+      +   '</div>'
+      +   '<div class="formrow">'
+      +     '<div class="field"><label for="lgDefWs">구입처(도매상)</label><input id="lgDefWs" data-lgf="d.wholesaler" type="text" autocomplete="off" value="' + esc(d.wholesaler) + '"></div>'
+      +     '<div class="field"><label for="lgDefDate">발생(확인)일자</label><input id="lgDefDate" data-lgf="d.date" type="date" value="' + esc(d.date) + '"></div>'
+      +   '</div>'
+      +   '<div class="formrow">'
+      +     '<div class="field"><label for="lgDefQty">수량</label><input id="lgDefQty" data-lgf="d.qty" type="text" autocomplete="off" value="' + esc(d.qty) + '" placeholder="예: 3정 / 1통"></div>'
+      +     '<div class="field"><label for="lgDefAction">조치</label><select id="lgDefAction" data-lgf="d.action">'
+      +       LEDGER_ACTIONS.map(function(a){ return '<option value="' + a + '"' + (d.action === a ? ' selected' : '') + '>' + a + '</option>'; }).join("")
+      +     '</select></div>'
+      +   '</div>'
+      +   '<div class="field full"><label for="lgDefDetail">불량 내용 / 경위</label><textarea id="lgDefDetail" data-lgf="d.detail" rows="2" placeholder="예: 포장 파손 / 변색 / 유효기한 임박">' + esc(d.detail) + '</textarea></div>'
+      +   '<div class="formrow">'
+      +     '<div class="field"><label for="lgDefDone">처리일</label><input id="lgDefDone" data-lgf="d.handledOn" type="date" value="' + esc(d.handledOn) + '"></div>'
+      +     '<div class="field"><label for="lgDefChecker">확인(성명)</label><input id="lgDefChecker" data-lgf="d.checker" type="text" autocomplete="off" value="' + esc(d.checker) + '"></div>'
+      +   '</div>'
+      +   '<div class="lgactions">'
+      +     '<button class="btn primary" type="button" data-lg="defsave">' + (editing ? '수정 저장' : '기록 저장') + '</button>'
+      +     (editing ? '<button class="btn ghost" type="button" data-lg="defcancel">수정 취소</button>' : '')
+      +   '</div>'
+      + '</div></section>'
+      + '<div class="lgtools">'
+      +   '<div class="lgfilter" role="group" aria-label="연도·기간 필터">'
+      +     '<select id="lgDefYear" data-lgf="year" aria-label="연도">'
+      +       '<option value="">전체 연도</option>'
+      +       years.map(function(y){ return '<option value="' + y + '"' + (ledgerUi.year === y ? ' selected' : '') + '>' + y + '년</option>'; }).join("")
+      +     '</select>'
+      +     '<input type="date" id="lgDefFrom" data-lgf="from" aria-label="시작일" value="' + esc(ledgerUi.from) + '">'
+      +     '<span class="tilde" aria-hidden="true">~</span>'
+      +     '<input type="date" id="lgDefTo" data-lgf="to" aria-label="종료일" value="' + esc(ledgerUi.to) + '">'
+      +   '</div>'
+      +   '<div class="lgactions">'
+      +     '<button class="btn small" type="button" data-lg="defprint">🖨 A4 인쇄 / PDF</button>'
+      +     '<button class="btn small ghost" type="button" data-lg="defcsv">⬇ CSV 다운로드</button>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="list-head"><span>기록 <b>' + rows.length + '</b>건</span>'
+      +   (rows.length !== rowsAll.length ? '<span>· 전체 ' + rowsAll.length + '건</span>' : '')
+      +   (ledgerUi.year ? '<span>· ' + esc(ledgerUi.year) + '년</span>' : '')
+      +   ((ledgerUi.from || ledgerUi.to) ? '<span>· ' + (ledgerUi.from ? fmtDate(ledgerUi.from) : "처음") + ' ~ ' + (ledgerUi.to ? fmtDate(ledgerUi.to) : "오늘") + '</span>' : '')
+      +   '<span>· 최근 기록부터</span></div>';
+    if (!rows.length){
+      html += '<div class="empty"><b>기록이 없습니다</b>' + (rowsAll.length ? '지금 고른 연도·기간에 기록이 없습니다. 필터를 바꿔 보세요.' : '위 기록 추가에서 첫 불량의약품을 적어 주세요.') + '</div>';
+    } else {
+      var rev = rows.slice().reverse();
+      html += '<div class="lgrows">' + rev.map(function(r, i){ return ledgerDefRowHTML(r, rows.length - i); }).join("") + '</div>';
+    }
+    return html;
+  }
+
+  /* ---------- 의료용 마약류 저장시설 점검부 ---------- */
+  function ledgerNarcRowsSorted(){
+    return ledgerReadRows(LEDGER_NARC_KEY).rows.slice().sort(function(a, b){
+      return String(a.at || "").localeCompare(String(b.at || "")) || String(a.id).localeCompare(String(b.id));
+    });
+  }
+  function ledgerNarcWeek(){
+    var now = new Date();
+    var dow = (now.getDay() + 6) % 7;   /* 0 = 월요일 */
+    var mon = new Date(now.getFullYear(), now.getMonth(), now.getDate() - dow);
+    var sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+    return { from: ledgerLocalDate(mon), to: ledgerLocalDate(sun) };
+  }
+  function ledgerNarcThisWeek(rows){
+    var w = ledgerNarcWeek();
+    return rows.some(function(r){ var d = String(r.at || "").slice(0, 10); return d >= w.from && d <= w.to; });
+  }
+  function ledgerNarcIssue(r, col){ return !!(r && (r[col.f] === 1 || r[col.f] === "1" || r[col.f] === true)); }
+  function ledgerNarcText(col, r){
+    if (!ledgerNarcIssue(r, col)) return "이상 없음";
+    var t = String(r[col.t] || "").trim();
+    return "이상 있음" + (t ? " — " + t : "");
+  }
+  function ledgerNarcSave(){
+    var n = ledgerUi.n;
+    var at = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(String(n.at || "")) ? String(n.at).slice(0, 16) : ledgerNowInput();
+    var checker = String(n.checker || "").trim() || LEDGER_CHECKER_DEFAULT;
+    var anyIssue = !!(n.fac || n.stock || n.other);
+    var rows = ledgerReadRows(LEDGER_NARC_KEY).rows.slice();
+    rows.push({
+      id: ledgerNewId("n"), at: at, checker: checker, sign: String(n.sign || ""),
+      fac: n.fac ? 1 : 0, stock: n.stock ? 1 : 0, other: n.other ? 1 : 0,
+      facT: n.fac ? String(n.facT || "").trim().slice(0, 120) : "",
+      stockT: n.stock ? String(n.stockT || "").trim().slice(0, 120) : "",
+      otherT: n.other ? String(n.otherT || "").trim().slice(0, 120) : "",
+      createdAt: nowStamp(), updatedAt: nowStamp()
+    });
+    if (!ledgerSaveRows(LEDGER_NARC_KEY, rows)) return;
+    toast(anyIssue ? "마약류 저장시설 점검 기록을 추가했습니다 (이상 있음 포함)" : "이상 없음으로 마약류 저장시설 점검을 기록했습니다");
+    ledgerUi.n = { at: "", checker: checker, sign: n.sign, fac: 0, stock: 0, other: 0, facT: "", stockT: "", otherT: "" };
+    ledgerUi.delPending = null;
+    render();
+  }
+  function ledgerNarcDelete(id){
+    var rows = ledgerReadRows(LEDGER_NARC_KEY).rows;
+    var next = rows.filter(function(r){ return r.id !== id; });
+    if (next.length === rows.length) return;
+    var prev = ledgerSaveRows(LEDGER_NARC_KEY, next);
+    if (!prev) return;
+    ledgerUi.delPending = null;
+    showUndoMany([{ kind: "ledger", key: LEDGER_NARC_KEY, prev: prev }],
+      "점검 기록을 삭제했습니다 — 마약류 저장시설 점검부는 2년간 보존 · 되돌리기 가능", { keep: 12000 });
+    render();
+  }
+  function ledgerNarcHTML(){
+    var rows = ledgerReadRows(LEDGER_NARC_KEY).rows;
+    var sorted = ledgerNarcRowsSorted();
+    var weekOk = ledgerNarcThisWeek(rows);
+    var n = ledgerUi.n;
+    var html = '<div class="vhead lghead">'
+      + '<h2>📋 법정장부</h2>'
+      + ledgerSwitchHTML()
+      + '<p>의료용 마약류 저장시설 점검부 — 「마약류 관리에 관한 법률 시행규칙」 [별지 제24호서식] · <b>2년 보존</b> · 약국명 <b>' + esc(LEDGER_PHARMACY) + '</b></p>'
+      + '<div class="vmeta"><span>점검 기록 <b>' + rows.length + '</b>건</span></div>'
+      + '</div>'
+      + (weekOk
+          ? '<div class="lgweek ok">✅ 이번 주 점검 완료</div>'
+          : '<div class="lgweek warn">⚠️ 이번 주 점검 미완료 — 이번 주(월~일) 점검 기록이 아직 없습니다</div>')
+      + '<section class="vgroup lgbox" id="lgNarcForm">'
+      + '<div class="vgroup-head"><span class="dotc"></span>➕ 점검 기록 추가<span class="n">기본: 이상 없음</span></div>'
+      + '<div class="lgform">'
+      +   '<div class="formrow">'
+      +     '<div class="field"><label for="lgNarAt">일시</label><input id="lgNarAt" data-lgf="n.at" type="datetime-local" value="' + esc(n.at || ledgerNowInput()) + '"></div>'
+      +     '<div class="field"><label for="lgNarChecker">점검자</label><input id="lgNarChecker" data-lgf="n.checker" type="text" autocomplete="off" value="' + esc(n.checker) + '"></div>'
+      +   '</div>'
+      +   '<div class="lgchecks" role="group" aria-label="점검내용">'
+      +     LEDGER_NARC_COLS.map(function(c){
+              var on = n[c.f] ? 1 : 0;
+              return '<div class="lgcheck' + (on ? ' issue' : '') + '">'
+                + '<div class="lgcheck-head"><span class="lgcheck-label">' + c.label + ' 이상 유무</span>'
+                + '<button class="btn small' + (on ? ' danger' : ' green') + '" type="button" data-lg="nartoggle" data-f="' + c.f + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (on ? '✎ 이상 있음' : '✓ 이상 없음') + '</button></div>'
+                + (on ? '<input type="text" data-lgf="n.' + c.t + '" value="' + esc(n[c.t] || '') + '" placeholder="이상 내용을 적어 주세요" aria-label="' + c.label + ' 이상 내용">' : '')
+                + '</div>';
+            }).join("")
+      +   '</div>'
+      +   '<div class="field full">'
+      +     '<label for="lgNarSign">서명 — 아래 칸에 손가락으로 서명하세요 (비우면 성명 서명)</label>'
+      +     '<div class="lgsignrow">'
+      +       '<canvas id="lgNarSign" class="lgsign" width="240" height="64" aria-label="손가락 서명"></canvas>'
+      +       '<div class="lgsignside">'
+      +         '<button class="btn small ghost" type="button" data-lg="narsignclear">서명 지우기</button>'
+      +         '<span class="hint">' + (n.sign ? '서명 있음 (다음 기록에도 그대로 써요)' : '서명 없이 저장하면 성명(' + esc(n.checker || LEDGER_CHECKER_DEFAULT) + ') 서명으로 기록') + '</span>'
+      +       '</div>'
+      +     '</div>'
+      +   '</div>'
+      +   '<div class="lgactions">'
+      +     '<button class="btn primary" type="button" data-lg="narsave">기록 추가</button>'
+      +     '<span class="hint lghintline">기본은 이상 없음 — 이상이 있는 칸만 눌러 바꿔 주세요.</span>'
+      +   '</div>'
+      + '</div></section>'
+      + '<div class="lgtools">'
+      +   '<div class="lgactions">'
+      +     '<button class="btn small" type="button" data-lg="narcprint">🖨 [별지 제24호서식] A4 가로 인쇄 / PDF</button>'
+      +     '<button class="btn small ghost" type="button" data-lg="narccsv">⬇ CSV 다운로드</button>'
+      +   '</div>'
+      + '</div>'
+      + '<div class="list-head"><span>점검 기록 <b>' + sorted.length + '</b>건</span><span>· 최근 기록부터</span></div>';
+    if (!sorted.length){
+      html += '<div class="empty"><b>점검 기록이 없습니다</b>위에서 오늘 점검을 기록해 주세요. 기본값은 이상 없음입니다.</div>';
+      return html;
+    }
+    html += '<div class="lgrows">' + sorted.slice().reverse().map(function(r, i){
+      var no = sorted.length - i;
+      var pending = ledgerUi.delPending === r.id;
+      return '<div class="lgrow" data-id="' + esc(r.id) + '">'
+        + '<div class="lgrow-top"><span class="lgno num">' + no + '</span><b class="lgtitle">' + esc(String(r.at || "").replace("T", " ")) + '</b></div>'
+        + '<div class="lgnar3">'
+        +   LEDGER_NARC_COLS.map(function(c){
+              return '<div class="lgnar-item' + (ledgerNarcIssue(r, c) ? ' issue' : '') + '"><em>' + c.label + '</em>' + esc(ledgerNarcText(c, r)) + '</div>';
+            }).join("")
+        + '</div>'
+        + '<div class="lgmeta">점검자 ' + esc(r.checker || "") + ' · 서명 '
+        +   (r.sign ? '<img class="lgsignimg" alt="서명" src="' + esc(r.sign) + '">' : '성명') + '</div>'
+        + '<div class="lgrow-acts">'
+        +   (pending
+              ? '<span class="lgwarn">마약류 저장시설 점검부는 2년간 보존해야 합니다. 정말 삭제할까요?</span>'
+                + '<button class="btn small danger" type="button" data-lg="narcdelgo" data-id="' + esc(r.id) + '">삭제</button>'
+                + '<button class="btn small ghost" type="button" data-lg="narcdelno" data-id="' + esc(r.id) + '">취소</button>'
+              : '<button class="btn small ghost danger" type="button" data-lg="narcdel" data-id="' + esc(r.id) + '">삭제</button>')
+        + '</div>'
+        + '</div>';
+    }).join("") + '</div>';
+    return html;
+  }
+
+  function ledgerHTML(){
+    return ledgerUi.kind === "narcotic" ? ledgerNarcHTML() : ledgerDefectHTML();
+  }
+
+  /* 서명 캔버스 — 그린 뒤 다시 그려도 저장해 둔 서명(ledgerUi.n.sign)을 되살린다 */
+  function ledgerUpdateSignHint(){
+    var side = document.querySelector(".lgsignside .hint");
+    if (side) side.textContent = ledgerUi.n.sign ? "서명 있음 (다음 기록에도 그대로 써요)" : "서명 없이 저장하면 성명(" + (ledgerUi.n.checker || LEDGER_CHECKER_DEFAULT) + ") 서명으로 기록";
+  }
+  function ledgerAfterRender(){
+    if (ui.tab !== "ledger" || ledgerUi.kind !== "narcotic") return;
+    var cv = document.getElementById("lgNarSign");
+    if (!cv || !cv.getContext) return;
+    var ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, cv.width, cv.height);
+    ctx.lineWidth = 2.4; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#1b2320"; ctx.fillStyle = "#1b2320";
+    if (ledgerUi.n.sign){
+      var img = new Image();
+      img.onload = function(){ try { ctx.drawImage(img, 0, 0, cv.width, cv.height); } catch(e){} };
+      img.src = ledgerUi.n.sign;
+    }
+    if (cv.__lgBound) return;
+    cv.__lgBound = true;
+    var drawing = false, last = null;
+    function pos(ev){
+      var r = cv.getBoundingClientRect();
+      var src = ev.touches && ev.touches[0] ? ev.touches[0] : ev;
+      return { x: (src.clientX - r.left) * (cv.width / (r.width || 1)), y: (src.clientY - r.top) * (cv.height / (r.height || 1)) };
+    }
+    function down(ev){
+      try { ev.preventDefault(); } catch(e){}
+      drawing = true; last = pos(ev);
+      try { ctx.beginPath(); ctx.arc(last.x, last.y, 1.2, 0, Math.PI * 2); ctx.fill(); } catch(e){}
+    }
+    function move(ev){
+      if (!drawing) return;
+      try { ev.preventDefault(); } catch(e){}
+      var p = pos(ev);
+      try { ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke(); } catch(e){}
+      last = p;
+    }
+    function up(ev){
+      if (!drawing) return;
+      drawing = false;
+      try { ledgerUi.n.sign = cv.toDataURL("image/png"); } catch(e){}
+      ledgerUpdateSignHint();
+    }
+    if (window.PointerEvent){
+      cv.addEventListener("pointerdown", down);
+      cv.addEventListener("pointermove", move);
+      cv.addEventListener("pointerup", up);
+      cv.addEventListener("pointercancel", up);
+    } else {
+      cv.addEventListener("touchstart", down, { passive: false });
+      cv.addEventListener("touchmove", move, { passive: false });
+      cv.addEventListener("touchend", up);
+      cv.addEventListener("mousedown", down);
+      cv.addEventListener("mousemove", move);
+      cv.addEventListener("mouseup", up);
+    }
+  }
+
+  /* ---------- CSV (UTF-8 BOM · 엑셀 호환) ---------- */
+  function ledgerCsvCell(v){
+    var s = String(v === null || v === undefined ? "" : v);
+    if (/[",\r\n]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
+    return s;
+  }
+  function ledgerDownloadFile(name, text, mime){
+    var blob = new Blob([text], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = name;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  }
+  function ledgerDefCsv(){
+    var rows = ledgerDefectFiltered();
+    var lines = [["연번","발생(확인)일","제품명","제조번호(로트)","유효기간","구입처(도매상)","수량","불량 내용/경위","조치","처리일","확인"].map(ledgerCsvCell).join(",")];
+    rows.forEach(function(r, ix){
+      lines.push([ix + 1, r.date || "", r.name || "", r.lot || "", r.expiry || "", r.wholesaler || "", r.qty || "", r.detail || "", r.action || "", r.handledOn || "", r.checker || ""].map(ledgerCsvCell).join(","));
+    });
+    ledgerDownloadFile("불량의약품_처리대장_" + ledgerToday() + ".csv", "\uFEFF" + lines.join("\r\n") + "\r\n", "text/csv;charset=utf-8");
+    toast("불량의약품 처리대장 CSV를 내려받았습니다 (" + rows.length + "건)");
+  }
+  function ledgerNarcCsv(){
+    var rows = ledgerNarcRowsSorted();
+    var lines = [["연번","일시","저장시설 이상 유무","재고량 이상 유무","그 밖의 이상 유무","점검자","서명"].map(ledgerCsvCell).join(",")];
+    rows.forEach(function(r, ix){
+      lines.push([ix + 1, String(r.at || "").replace("T", " "), ledgerNarcText(LEDGER_NARC_COLS[0], r), ledgerNarcText(LEDGER_NARC_COLS[1], r), ledgerNarcText(LEDGER_NARC_COLS[2], r),
+                  r.checker || "", r.sign ? "서명(이미지)" : ("성명: " + (r.checker || ""))].map(ledgerCsvCell).join(","));
+    });
+    ledgerDownloadFile("마약류_저장시설_점검부_" + ledgerToday() + ".csv", "\uFEFF" + lines.join("\r\n") + "\r\n", "text/csv;charset=utf-8");
+    toast("마약류 저장시설 점검부 CSV를 내려받았습니다 (" + rows.length + "건)");
+  }
+
+  /* ---------- A4 인쇄 / PDF 미리보기 ---------- */
+  function ledgerDefPrintDoc(rows){
+    var y = ledgerUi.year;
+    var rangeBits = [];
+    if (y) rangeBits.push(y + "년");
+    if (ledgerUi.from || ledgerUi.to) rangeBits.push((ledgerUi.from ? fmtDate(ledgerUi.from) : "처음") + " ~ " + (ledgerUi.to ? fmtDate(ledgerUi.to) : "오늘"));
+    var range = rangeBits.length ? rangeBits.join(" ") : "전체 기간";
+    var body = rows.length ? rows.map(function(r, ix){
+      return '<tr>'
+        + '<td class="c">' + (ix + 1) + '</td>'
+        + '<td class="c">' + esc(fmtDate(r.date || "")) + '</td>'
+        + '<td>' + esc(r.name || "") + '</td>'
+        + '<td class="c">' + esc(r.lot || "") + '</td>'
+        + '<td class="c">' + esc(r.expiry ? fmtDate(r.expiry) : "") + '</td>'
+        + '<td>' + esc(r.wholesaler || "") + '</td>'
+        + '<td class="c">' + esc(r.qty || "") + '</td>'
+        + '<td>' + esc(r.detail || "") + '</td>'
+        + '<td class="c">' + esc(r.action || "") + '</td>'
+        + '<td class="c">' + esc(r.handledOn ? fmtDate(r.handledOn) : "") + '</td>'
+        + '<td class="c">' + esc(r.checker || "") + '</td>'
+        + '</tr>';
+    }).join("") : '<tr><td colspan="11" class="c lgprint-empty">기록 없음</td></tr>';
+    return '<div class="lgdoc lgdoc-port">'
+      + '<div class="lgdoc-head">'
+      +   '<div class="lgdoc-pharm">' + esc(LEDGER_PHARMACY) + '</div>'
+      +   '<h1>불량의약품 처리대장</h1>'
+      +   '<div class="lgdoc-sub"><span>근거: 「의약품 등의 안전에 관한 규칙」 제62조제4호</span><span>보존기간: 1년</span><span>작성일: ' + fmtDate(ledgerToday()) + '</span></div>'
+      +   '<div class="lgdoc-sub2">기간: ' + esc(range) + ' · 총 ' + rows.length + '건</div>'
+      + '</div>'
+      + '<table class="lgtable lgtable-def">'
+      +   '<colgroup><col style="width:5%"><col style="width:8.5%"><col style="width:15%"><col style="width:9%"><col style="width:8.5%"><col style="width:9.5%"><col style="width:5%"><col style="width:20%"><col style="width:5.5%"><col style="width:8.5%"><col style="width:5.5%"></colgroup>'
+      +   '<thead><tr><th>연번</th><th>발생(확인)일</th><th>제품명</th><th>제조번호(로트)</th><th>유효기간</th><th>구입처(도매상)</th><th>수량</th><th>불량 내용·경위</th><th>조치</th><th>처리일</th><th>확인</th></tr></thead>'
+      +   '<tbody>' + body + '</tbody>'
+      + '</table>'
+      + '</div>';
+  }
+  function ledgerNarcPrintDoc(rows){
+    var w = ledgerNarcWeek();
+    var from = rows.length ? String(rows[0].at || "").slice(0, 10) : w.from;
+    var to = rows.length ? String(rows[rows.length - 1].at || "").slice(0, 10) : w.to;
+    var body = rows.length ? rows.map(function(r, ix){
+      return '<tr>'
+        + '<td class="c">' + (ix + 1) + '</td>'
+        + '<td class="c">' + esc(String(r.at || "").replace("T", " ")) + '</td>'
+        + '<td>' + esc(ledgerNarcText(LEDGER_NARC_COLS[0], r)) + '</td>'
+        + '<td>' + esc(ledgerNarcText(LEDGER_NARC_COLS[1], r)) + '</td>'
+        + '<td>' + esc(ledgerNarcText(LEDGER_NARC_COLS[2], r)) + '</td>'
+        + '<td class="c">' + esc(r.checker || "") + '</td>'
+        + '<td class="c">' + (r.sign ? '<img class="lgprint-sign" alt="서명" src="' + esc(r.sign) + '">' : esc(r.checker || "")) + '</td>'
+        + '</tr>';
+    }).join("") : '<tr><td colspan="7" class="c lgprint-empty">기록 없음</td></tr>';
+    return '<div class="lgdoc lgdoc-land">'
+      + '<div class="lgdoc-head lgdoc-head-land">'
+      +   '<div class="lgdoc-ref">[별지 제24호서식]</div>'
+      +   '<h1>의료용 마약류 저장시설 점검부</h1>'
+      +   '<div class="lgdoc-sub"><span>약국명: ' + esc(LEDGER_PHARMACY) + '</span><span>점검기간: ' + esc(fmtDate(from)) + ' ~ ' + esc(fmtDate(to)) + '</span><span>작성일: ' + fmtDate(ledgerToday()) + '</span></div>'
+      + '</div>'
+      + '<table class="lgtable lgtable-narc">'
+      +   '<colgroup><col style="width:5%"><col style="width:12%"><col style="width:22%"><col style="width:22%"><col style="width:22%"><col style="width:9%"><col style="width:8%"></colgroup>'
+      +   '<thead>'
+      +     '<tr><th rowspan="2">연번</th><th rowspan="2">일시</th><th colspan="3">점검내용</th><th rowspan="2">점검자</th><th rowspan="2">서명 또는 인</th></tr>'
+      +     '<tr><th>저장시설 이상 유무</th><th>재고량 이상 유무</th><th>그 밖의 이상 유무</th></tr>'
+      +   '</thead>'
+      +   '<tbody>' + body + '</tbody>'
+      + '</table>'
+      + '<p class="lgdoc-note">비고: 1. 점검내용란에는 저장시설·재고량·그 밖의 이상 유무를 적으며, 이상이 있으면 그 내용을 함께 적습니다. 2. 이 점검부는 2년간 보존합니다.</p>'
+      + '</div>';
+  }
+  function ledgerEnsurePrint(){
+    var el = document.getElementById("ledgerPrint");
+    if (el) return el;
+    el = document.createElement("div");
+    el.id = "ledgerPrint";
+    el.className = "lgprint";
+    el.hidden = true;
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-label", "인쇄 미리보기");
+    el.innerHTML = '<div class="lgprint-bar">'
+      + '<b id="lgPrintTitle">인쇄 미리보기</b>'
+      + '<span class="lgprint-hint" id="lgPrintHint"></span>'
+      + '<button class="btn small green" type="button" data-lgp="go">🖨 인쇄 / PDF 저장</button>'
+      + '<button class="btn small ghost" type="button" data-lgp="close">닫기</button>'
+      + '</div>'
+      + '<div class="lgprint-stage"><div class="lgprint-fit" id="lgPrintFit"></div></div>';
+    document.body.appendChild(el);
+    el.addEventListener("click", function(e){
+      var b = e.target.closest ? e.target.closest("[data-lgp]") : null;
+      if (!b) return;
+      if (b.getAttribute("data-lgp") === "close"){ ledgerClosePrint(); return; }
+      if (b.getAttribute("data-lgp") === "go"){
+        try { window.print(); }
+        catch(err){ toast("이 화면에서는 인쇄 창이 열리지 않아요 — 브라우저(PC·PWA)에서 같은 화면을 열어 인쇄해 주세요"); }
+      }
+    });
+    return el;
+  }
+  function ledgerSetPageStyle(css){
+    var s = document.getElementById("lgPageStyle");
+    if (!s){ s = document.createElement("style"); s.id = "lgPageStyle"; document.head.appendChild(s); }
+    s.textContent = css || "";
+  }
+  function ledgerOpenPrint(kind){
+    var el = ledgerEnsurePrint();
+    var doc = kind === "defect" ? ledgerDefPrintDoc(ledgerDefectFiltered()) : ledgerNarcPrintDoc(ledgerNarcRowsSorted());
+    var fit = document.getElementById("lgPrintFit");
+    fit.innerHTML = doc;
+    document.getElementById("lgPrintTitle").textContent = kind === "defect" ? "불량의약품 처리대장 — 인쇄 미리보기" : "마약류 저장시설 점검부 — 인쇄 미리보기";
+    document.getElementById("lgPrintHint").textContent = kind === "defect" ? "A4 세로" : "A4 가로 · [별지 제24호서식]";
+    ledgerSetPageStyle(kind === "defect" ? "@page{size:A4 portrait;margin:10mm;}" : "@page{size:A4 landscape;margin:9mm;}");
+    el.hidden = false;
+    document.body.classList.add("lgprint-open");
+    try { window.scrollTo(0, 0); } catch(e){}
+    ledgerFitPrint();
+  }
+  function ledgerClosePrint(){
+    var el = document.getElementById("ledgerPrint");
+    if (el) el.hidden = true;
+    document.body.classList.remove("lgprint-open");
+    ledgerSetPageStyle("");
+  }
+  function ledgerFitPrint(){
+    var doc = document.querySelector("#lgPrintFit .lgdoc");
+    if (!doc) return;
+    var fit = document.getElementById("lgPrintFit");
+    if (!fit) return;
+    var avail = Math.max(240, (document.documentElement.clientWidth || window.innerWidth || 390) - 16);
+    doc.style.transform = "none";
+    var w = doc.offsetWidth || 794, h = doc.offsetHeight || 1123;
+    var s = Math.min(1, avail / w);
+    doc.style.transform = "scale(" + s + ")";
+    doc.style.transformOrigin = "top left";
+    fit.style.width = Math.round(w * s) + "px";
+    fit.style.height = Math.round(h * s) + "px";
+  }
+
+  /* ---------- 법정장부 이벤트 ---------- */
+  function ledgerOnClick(e){
+    var b = e.target.closest ? e.target.closest("[data-lg]") : null;
+    if (!b) return;
+    var act = b.getAttribute("data-lg");
+    if (act === "kind"){ ledgerUi.kind = b.getAttribute("data-kind") === "narcotic" ? "narcotic" : "defect"; ledgerUi.delPending = null; render(); return; }
+    if (act === "pick"){
+      var ix = parseInt(b.getAttribute("data-ix"), 10);
+      var m = ledgerUi.matches && ledgerUi.matches[ix];
+      if (m){
+        if (m.name) ledgerUi.d.name = m.name;
+        if (m.lot) ledgerUi.d.lot = m.lot;
+        if (m.expiry) ledgerUi.d.expiry = m.expiry;
+        if (m.wholesaler) ledgerUi.d.wholesaler = m.wholesaler;
+        ledgerUi.matchQ = ""; ledgerUi.matches = null;
+        render();
+        toast("사입내역에서 채웠습니다 — 로트·유효기간·구입처를 확인해 주세요");
+      }
+      return;
+    }
+    if (act === "defsave"){ ledgerDefSave(); return; }
+    if (act === "defcancel"){
+      ledgerUi.editId = null;
+      ledgerUi.d = { name: "", lot: "", expiry: "", wholesaler: "", date: ledgerToday(), qty: "", detail: "", action: "교환", handledOn: "", checker: ledgerUi.d.checker || LEDGER_CHECKER_DEFAULT };
+      ledgerUi.matchQ = ""; ledgerUi.matches = null;
+      render();
+      return;
+    }
+    if (act === "defedit"){ ledgerDefEditStart(b.getAttribute("data-id")); return; }
+    if (act === "defdel"){ ledgerDefDelete(b.getAttribute("data-id")); return; }
+    if (act === "defprint"){ ledgerOpenPrint("defect"); return; }
+    if (act === "defcsv"){ ledgerDefCsv(); return; }
+    if (act === "nartoggle"){
+      var f = b.getAttribute("data-f");
+      if (f === "fac" || f === "stock" || f === "other"){ ledgerUi.n[f] = ledgerUi.n[f] ? 0 : 1; render(); }
+      return;
+    }
+    if (act === "narsignclear"){ ledgerUi.n.sign = ""; render(); return; }
+    if (act === "narsave"){ ledgerNarcSave(); return; }
+    if (act === "narcdel"){ ledgerUi.delPending = b.getAttribute("data-id"); render(); return; }
+    if (act === "narcdelno"){ ledgerUi.delPending = null; render(); return; }
+    if (act === "narcdelgo"){ ledgerNarcDelete(b.getAttribute("data-id")); return; }
+    if (act === "narcprint"){ ledgerOpenPrint("narcotic"); return; }
+    if (act === "narccsv"){ ledgerNarcCsv(); return; }
+  }
+  function ledgerOnInput(e){
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    var f = t.getAttribute("data-lgf");
+    if (!f) return;
+    if (f === "year" || f === "from" || f === "to"){
+      ledgerUi[f] = t.value || "";
+      render();
+      return;
+    }
+    if (f.indexOf("d.") === 0){
+      ledgerUi.d[f.slice(2)] = t.value;
+      /* 제안 목록은 입력할 때만 다시 그린다 — blur(change) 때 #lgSug 를 갈아 끼우면
+         그 순간 누른 제안 버튼이 사라져 클릭이 먹지 않는다 */
+      if (f === "d.name" && e.type === "input"){ ledgerSearchNow(t.value); ledgerRenderSuggest(); }
+      return;
+    }
+    if (f.indexOf("n.") === 0){
+      ledgerUi.n[f.slice(2)] = t.value;
+      if (f === "n.checker") ledgerUpdateSignHint();
+    }
+  }
+  (function(){
+    var lgList = document.getElementById("list");
+    if (!lgList) return;
+    lgList.addEventListener("click", ledgerOnClick);
+    lgList.addEventListener("input", ledgerOnInput);
+    lgList.addEventListener("change", ledgerOnInput);
+    window.addEventListener("resize", function(){
+      var el = document.getElementById("ledgerPrint");
+      if (el && !el.hidden) ledgerFitPrint();
+    });
+  })();
+
   /* 폰에서 누른 반품 상태를 PC(config/return_status.json)와 같은 형식으로 내려받기 */
   function exportStatusJSON(){
     var rows = [];
@@ -4834,11 +5705,14 @@
         report_no: i.reportNo || ""
       });
     });
-    if (!rows.length){
+    var defectLedger = ledgerReadRows(LEDGER_DEFECT_KEY).rows;
+    var narcoticLedger = ledgerReadRows(LEDGER_NARC_KEY).rows;
+    if (!rows.length && !defectLedger.length && !narcoticLedger.length){
       toast("보낼 반품 상태가 없습니다 — 먼저 📦 반품 보냄을 눌러 주세요");
       return;
     }
-    var payload = { schema:"pharmacy-expiry-return-status/v1", generated_at:new Date().toISOString(), returns:rows };
+    var payload = { schema:"pharmacy-expiry-return-status/v1", generated_at:new Date().toISOString(), returns:rows,
+                    defect_ledger: defectLedger, narcotic_ledger: narcoticLedger };
     var blob = new Blob([JSON.stringify(payload, null, 2)], { type:"application/json" });
     var url = URL.createObjectURL(blob);
     var a = document.createElement("a");
@@ -8664,7 +9538,7 @@
   };
 
   var USER_STATE_SCHEMA = "pharmacy-expiry-user-state/v1";
-  var USER_STATE_PREFIXES = ["item.", "prodFocus.", "reorder.", "retQueue.", "retDirect.", "rule.", "schedule."];
+  var USER_STATE_PREFIXES = ["item.", "prodFocus.", "reorder.", "retQueue.", "retDirect.", "rule.", "schedule.", "ledger."];
   var userStatePushSuppress = 0, userStateSaveTimer = null, userStatePollTimer = null;
 
   function pcSyncEnabled(){ return !!(window.__PC_WEB__ && window.__PC_WEB__.sync); }
@@ -8739,6 +9613,9 @@
       if (!v || typeof v !== "object") return;
       doc.retDirect[k.slice("retDirect.".length)] = v;
     });
+    /* 📋 법정장부 — 장부마다 목록 키 하나(px.v1.ledger.*). 값이 있으면 함께 보낸다 */
+    if (store.get(LEDGER_DEFECT_KEY, null) !== null) doc.defectLedger = ledgerReadRows(LEDGER_DEFECT_KEY);
+    if (store.get(LEDGER_NARC_KEY, null) !== null) doc.narcoticLedger = ledgerReadRows(LEDGER_NARC_KEY);
     RULE_ORDER.forEach(function(name){
       var raw = store.get(RULE_KEY[name], null);
       if (raw === null || raw === undefined) return;
@@ -8783,6 +9660,8 @@
     });
     stamps.push(String((doc.rules && doc.rules.updatedAt) || ""));
     stamps.push(String((doc.schedule && doc.schedule.updatedAt) || ""));
+    stamps.push(String((doc.defectLedger && doc.defectLedger.updatedAt) || ""));
+    stamps.push(String((doc.narcoticLedger && doc.narcoticLedger.updatedAt) || ""));
     stamps.sort();
     return stamps.length ? stamps[stamps.length - 1] : "";
   }
@@ -8885,6 +9764,19 @@
         if (!rec.drugName) return;              /* 약품명이 없는 값은 받지 않는다 */
         if (sameJSON(rec, localD || {})) return;
         store.set("retDirect." + key, JSON.parse(JSON.stringify(rec)));
+        changed++;
+      });
+      /* 📋 법정장부 — 장부마다 통째로 한 목록(최신 updatedAt 우선) */
+      ["defectLedger", "narcoticLedger"].forEach(function(sec){
+        var rec = doc[sec];
+        if (!rec || typeof rec !== "object") return;
+        if (Object.prototype.toString.call(rec.rows) !== "[object Array]") return;
+        var lkey = sec === "defectLedger" ? LEDGER_DEFECT_KEY : LEDGER_NARC_KEY;
+        var cur = ledgerReadRows(lkey);
+        if (String(rec.updatedAt || "") <= String(cur.updatedAt || "")) return;
+        var rowsIn = ledgerCleanRows(rec.rows);
+        if (sameJSON(rowsIn, cur.rows)) return;
+        store.set(lkey, { updatedAt: String(rec.updatedAt || ""), rows: rowsIn });
         changed++;
       });
       var rules = doc.rules || {};
@@ -9407,6 +10299,7 @@
     if (!doc || typeof doc !== "object") return false;
     if (docCount(doc, "items") || docCount(doc, "prodFocus") || docCount(doc, "reorder")
         || docCount(doc, "retQueue") || docCount(doc, "retDirect")) return true;
+    if (doc.defectLedger || doc.narcoticLedger) return true;
     var rules = (doc.rules && doc.rules.values) || {};
     var schedule = (doc.schedule && doc.schedule.values) || {};
     for (var k in rules) { if (Object.prototype.hasOwnProperty.call(rules, k)) return true; }
@@ -9428,6 +10321,9 @@
     if (docCount(local, "reorder") !== docCount(remote, "reorder")) return true;
     if (docCount(local, "retQueue") !== docCount(remote, "retQueue")) return true;
     if (docCount(local, "retDirect") !== docCount(remote, "retDirect")) return true;
+    /* 📋 법정장부 목록 — 내용이 다르면 올린다 */
+    if (JSON.stringify(local.defectLedger || null) !== JSON.stringify(remote.defectLedger || null)) return true;
+    if (JSON.stringify(local.narcoticLedger || null) !== JSON.stringify(remote.narcoticLedger || null)) return true;
     var lr = (local.rules && local.rules.values) || {};
     var rr = (remote.rules && remote.rules.values) || {};
     for (var k in lr) {
