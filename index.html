@@ -5988,24 +5988,16 @@
      🐢 악성재고 — 심평원 사입 이력 × PM+20 조제 이력
        · 심평원 사입 이력이 있고 아직 관리 중인(isActive) 사입 건만 본다
          (소진 · 반품 보냄 · 심평원 확정 · 만료 정리는 빠진다).
-       · 제품(약가코드 · 약품명)별로 PM+20 마지막 조제일(최근 3년 · KPI_DATA.lastDispensed)을 찾는다.
-       · (조제 기록 없음) 이거나 마지막 조제일로부터 90일(3개월) 이상 지난 품목만 후보.
+       · 제품(약가코드 · 약품명)별로 PM+20 마지막 조제일(최근 1년 · KPI_DATA.lastDispensed)을 찾는다.
+       · (최근 1년 내 조제 기록 없음) 이거나 마지막 조제일로부터 180일(6개월) 이상 지난 품목만 후보.
        · 금액 조건 없음 — 사입금액이 작거나 0원이어도 모두 보여 준다.
        · 정렬: 조제 기록 없음 먼저 → 경과일 큰 순 → 참고 사입금액 큰 순.
        · PM+20 조제 자료가 아직 없으면(연동 대기) 배너를 크게 띄우고 임시 후보
          (최근 사입 180일 경과 · 금액 큰 순)를 보여 준다 — 임시 데이터임을 숨기지 않는다.
      ======================================================= */
-  var STALE_DAYS = 90;
-  var STALE_DAYS_SIX = 180;
-  var STALE_FILTER_KEY = "px.staleDays";
+  var STALE_DAYS = 180;
   var STALE_WAIT_PURCHASE_DAYS = 180;
-  function staleThreshold(){
-    var v = 0;
-    try { v = parseInt(sessionStorage.getItem(STALE_FILTER_KEY), 10); } catch(e){}
-    return v === STALE_DAYS_SIX ? STALE_DAYS_SIX : STALE_DAYS;      /* 기본 3개월+(90일) */
-  }
-  function staleInRange(p, days){ return p.dispDays === null || p.dispDays >= days; }
-  var STALE_WAIT_BANNER = "PM+20 조제 데이터 연동 대기 중 — 연결되면 마지막 조제일 3개월 이상 품목만 자동으로 추려 드립니다";
+  var STALE_WAIT_BANNER = "PM+20 조제 데이터 연동 대기 중 — 연결되면 최근 1년 내 조제 기록이 없거나 마지막 조제일 6개월 이상 지난 품목만 자동으로 추려 드립니다";
   function lastDispensedData(){
     var d = (KPI_DATA && KPI_DATA.lastDispensed) || null;
     if (!d || typeof d !== "object") return null;
@@ -6050,7 +6042,7 @@
         p.lastDispensed = lastDispensedOf(p.code);
         if (p.lastDispensed){
           p.dispDays = Math.max(0, Math.round((today - parseISO(p.lastDispensed)) / DAY));
-          if (p.dispDays < STALE_DAYS) continue;      /* 최근 3개월 안에 조제됨 → 악성재고 아님 */
+          if (p.dispDays < STALE_DAYS) continue;      /* 최근 6개월 안에 조제됨 → 악성재고 아님 */
         } else {
           p.dispDays = null;                           /* 조제 기록 없음 */
         }
@@ -6074,13 +6066,7 @@
     }
     return out;
   }
-  function staleCount(){
-    var prods = staleProducts();
-    if (!lastDispensedData()) return prods.length;
-    var th = staleThreshold(), n = 0;
-    for (var k = 0; k < prods.length; k++) if (staleInRange(prods[k], th)) n++;
-    return n;
-  }
+  function staleCount(){ return staleProducts().length; }
   function staleBannerHTML(linked){
     if (linked) return "";
     return '<div class="stalewait" role="status" style="border:1px solid #e0a800;background:#fff8e1;color:#5c4500;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:13px;line-height:1.6">'
@@ -6097,13 +6083,13 @@
       dispCell = '<div><span class="k">마지막 조제</span><span class="v">—</span><span class="x">PM+20 조제 자료 연동 전(임시)</span></div>';
       dispBadge = '<span class="badge q">임시 후보 · 사입 ' + p.boughtDays + '일 경과</span>';
     } else if (p.dispDays === null){
-      dispCell = '<div><span class="k">마지막 조제</span><span class="v">조제 기록 없음</span><span class="x">최근 3년 PM+20 조제 기록이 없어요</span></div>';
-      dispBadge = '<span class="badge q">조제 기록 없음</span>';
+      dispCell = '<div><span class="k">마지막 조제</span><span class="v">조제 기록 없음</span><span class="x">최근 1년 내 조제 기록 없음</span></div>';
+      dispBadge = '<span class="badge q">최근 1년 내 조제 기록 없음</span>';
     } else {
       dispCell = '<div><span class="k">마지막 조제</span><span class="v">' + fmtDate(p.lastDispensed) + '</span><span class="x">' + p.dispDays + '일 전 · PM+20</span></div>';
       dispBadge = '<span class="badge sent">마지막 조제 ' + p.dispDays + '일 전</span>';
     }
-    if (linked && p.dispDays !== null && p.dispDays >= STALE_DAYS_SIX) dispBadge += '<span class="badge q">6개월+</span>';
+    if (linked && p.dispDays !== null) dispBadge += '<span class="badge q">6개월+</span>';
     var wh = p.lastWholesaler || p.wholesalers[0] || "도매상 미기재";
     var whSuffix = p.wholesalers.length > 1 ? ' 외 ' + (p.wholesalers.length - 1) + '곳' : '';
     return ''
@@ -6127,47 +6113,31 @@
   }
   function staleHTML(){
     var linked = !!lastDispensedData();
-    var all = staleProducts();
-    var th = staleThreshold();
-    var n90 = 0, n180 = 0;
-    if (linked){
-      for (var a = 0; a < all.length; a++){
-        if (staleInRange(all[a], STALE_DAYS)) n90++;
-        if (staleInRange(all[a], STALE_DAYS_SIX)) n180++;
-      }
-    }
-    var prods = linked ? all.filter(function(p){ return staleInRange(p, th); }) : all;
+    var prods = staleProducts();
     var total = prods.reduce(function(s, p){ return s + p.amount; }, 0);
     var noRec = linked ? prods.filter(function(p){ return p.dispDays === null; }).length : 0;
     var d = linked ? lastDispensedData() : null;
     var stamp = d && d.updatedAt ? String(d.updatedAt).slice(0, 16).replace("T", " ") : "";
-    var thText = th === STALE_DAYS_SIX ? '6개월(180일)' : '3개월(90일)';
     var html = staleBannerHTML(linked)
       + '<div class="vhead stalehead">'
       + '<h2>🐢 악성재고</h2>'
       + (linked
-          ? '<p>심평원 사입 이력과 PM+20 조제 기록을 비교했어요 — <b>마지막 조제일이 ' + thText + ' 이상</b> 지났거나 <b>조제 기록이 없는</b> 품목입니다. 금액과 상관없이 모두 보여 드려요. 소진 처리하시면 바로 빠져요.</p>'
+          ? '<p>심평원 사입 이력과 PM+20 조제 기록을 비교했어요 — <b>최근 1년 내 조제 기록이 없거나</b> <b>마지막 조제일이 6개월(180일) 이상</b> 지난 품목입니다. 금액과 상관없이 모두 보여 드려요. 소진 처리하시면 바로 빠져요.</p>'
           : '<p>아직 PM+20 조제 자료가 없어 <b>임시 후보</b>만 보여 드려요 — 최근 사입 ' + STALE_WAIT_PURCHASE_DAYS + '일이 지난 약을 금액 큰 순서로 추렸습니다. 조제 자료가 연결되면 실제 악성재고만 남깁니다.</p>')
       + '<div class="vmeta"><span>후보 <b>' + prods.length + '</b>개</span>'
-      + (linked ? '<span>조제 기록 없음 <b>' + noRec + '</b>개</span>' : '')
+      + (linked ? '<span>최근 1년 내 조제 기록 없음 <b>' + noRec + '</b>개</span>' : '')
       + '<span>참고 사입금액 <b>' + fmtWon(total) + '</b></span>'
       + (stamp ? '<span>PM+20 조제 <b>' + esc(stamp) + '</b> 기준</span>' : '')
-      + '</div></div>'
-      + (linked
-          ? '<div class="rulechips stalefilter" role="group" aria-label="악성재고 기준" style="margin:10px 0 0">'
-            + '<button type="button" data-stale-filter="90" aria-pressed="' + (th === STALE_DAYS_SIX ? 'false' : 'true') + '">3개월+ (90일) <span class="n">' + n90 + '</span>개</button>'
-            + '<button type="button" data-stale-filter="180" aria-pressed="' + (th === STALE_DAYS_SIX ? 'true' : 'false') + '">6개월+ (180일) <span class="n">' + n180 + '</span>개</button>'
-            + '</div>'
-          : '');
+      + '</div></div>';
     if (!prods.length){
       return html + '<div class="empty"><b>악성재고가 없습니다</b>'
-        + (linked ? '최근 ' + thText + ' 안에 조제됐거나 이미 소진 · 반품 처리된 약만 남아 있습니다.'
+        + (linked ? '최근 6개월 안에 조제됐거나 이미 소진 · 반품 처리된 약만 남아 있습니다.'
                   : '최근 ' + STALE_WAIT_PURCHASE_DAYS + '일 안에 사입한 약만 남아 있습니다.') + '</div>';
     }
     var limit = Math.max(1, ui.limit || PAGE);
     var shown = prods.slice(0, limit);
     var head = '<div class="list-head"><span>목록 <b>' + prods.length + '</b>개</span>'
-      + '<span>· ' + (linked ? '조제 기록 없음 → 오래된 조제 순' : '금액 큰 순 (임시)') + '</span>'
+      + '<span>· ' + (linked ? '최근 1년 내 조제 기록 없음 → 오래된 조제 순' : '금액 큰 순 (임시)') + '</span>'
       + '<span>· ' + shown.length + '개 표시</span></div>';
     html += head + shown.map(staleCardHTML).join("");
     if (prods.length > shown.length){
@@ -6406,17 +6376,6 @@
       var mode = more.getAttribute("data-more");
       if (mode === "all") ui.limit = groupsOf(visible()).length || 1;
       else ui.limit += PAGE;
-      render();
-      return;
-    }
-
-    var sfb = target.closest("[data-stale-filter]");
-    if (sfb){
-      var sfd = parseInt(sfb.getAttribute("data-stale-filter"), 10);
-      if (sfd === STALE_DAYS || sfd === STALE_DAYS_SIX){
-        try { sessionStorage.setItem(STALE_FILTER_KEY, String(sfd)); } catch(e){}
-        ui.limit = 0;
-      }
       render();
       return;
     }
