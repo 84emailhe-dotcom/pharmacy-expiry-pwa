@@ -818,6 +818,9 @@
   .statline .chip.warn{background:var(--red-soft);border-color:var(--red);color:var(--red)}
   .badge.sent{background:var(--amber-soft);color:var(--amber);border-color:currentColor}
   .badge.verified{background:var(--green-soft);color:var(--green-2);border-color:currentColor}
+  .badge.m{background:transparent;color:var(--ink-3);border-color:var(--line-2)}
+  .stale-sep{margin:16px 0 8px;padding:10px 12px;border:1px dashed var(--line-2);border-radius:12px;background:var(--paper-2);color:var(--ink-2);font-size:12.5px;line-height:1.55}
+  .stale-sep b{color:var(--ink)}
   .stamp[data-t="sent"]{color:var(--amber)}
 
   .vhead{border:1px solid var(--line);background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:14px}
@@ -6082,28 +6085,131 @@
        · 심평원 사입 이력이 있고 아직 관리 중인(isActive) 사입 건만 본다
          (소진 · 반품 보냄 · 심평원 확정 · 만료 정리는 빠진다).
        · 제품(약가코드 · 약품명)별로 PM+20 마지막 조제일(최근 1년 · KPI_DATA.lastDispensed)을 찾는다.
+       · 3단 매칭(2026-12-30): 1순위 보험코드(byCode) → 2순위 표준코드(byStdCode) → 3순위 정규화 약품명(byName).
+         비급여처럼 약가코드가 비어 있는 품목도 잡는다. 같은 약의 코드가 여러 개면
+         (예: 올리버원현탁액 655605101/102/100 · 694004602/601/600) 가장 최근 조제일(MAX)을 쓴다.
+       · 보험코드가 없고 3단 매칭도 안 된 품목은 '최근 1년 조제 없음(악성)'으로 단정하지 않고
+         '코드 확인 필요'로 따로 모아 보여 준다(악성재고 후보 수·탭 숫자에 넣지 않는다).
        · (최근 1년 내 조제 기록 없음) 이거나 마지막 조제일로부터 180일(6개월) 이상 지난 품목만 후보.
        · 금액 조건 없음 — 사입금액이 작거나 0원이어도 모두 보여 준다.
-       · 정렬: 조제 기록 없음 먼저 → 경과일 큰 순 → 누적 사입액(3년) 큰 순.
+       · 정렬: 조제 기록 없음 먼저 → 경과일 큰 순 → 누적 사입액(3년) 큰 순 · 코드 확인 필요는 맨 뒤.
        · PM+20 조제 자료가 아직 없으면(연동 대기) 배너를 크게 띄우고 임시 후보
          (최근 사입 180일 경과 · 금액 큰 순)를 보여 준다 — 임시 데이터임을 숨기지 않는다.
      ======================================================= */
   var STALE_DAYS = 180;
   var STALE_WAIT_PURCHASE_DAYS = 180;
   var STALE_WAIT_BANNER = "PM+20 조제 데이터 연동 대기 중 — 연결되면 최근 1년 내 조제 기록이 없거나 마지막 조제일 6개월 이상 지난 품목만 자동으로 추려 드립니다";
+  /* 약품명 정규화 — PM+20 약품명(byName)과 심평원 약품명을 같은 키로 맞춘다(파이썬 normalize_drug_name 과 같은 규칙).
+     · NFKC · 소문자 · 공백 제거 · 마이크로그램→mcg·밀리그램→mg·밀리리터→ml·퍼센트→%
+     · 괄호 속(성분명 등)은 뼈대에서 빼고, 함량(숫자+단위)은 괄호 안에 있어도 살린다
+     · 500mg 과 250mg 이 절대 같은 키가 되지 않는다(함량 토큰을 키에 붙임) */
+  var DRUG_UNIT_WORDS = [["마이크로그램","mcg"],["밀리그램","mg"],["킬로그램","kg"],["그램","g"],["밀리리터","ml"],["데시리터","dl"],["리터","l"],["퍼센트","%"],["밀리몰","mmol"],["밀리당량","meq"],["국제단위","iu"]];
+  var DRUG_UNIT_RES = DRUG_UNIT_WORDS.map(function(p){ return [new RegExp("(\\d)" + p[0], "g"), "$1" + p[1]]; });
+  var DRUG_STRENGTH_SRC = "(\\d+(?:\\.\\d+)?(?:\\/\\d+(?:\\.\\d+)?)*)(mcg|mmol|meq|mg|kg|ml|dl|iu|g|l|%)(?![a-z])";
+  function normDrugNumber(part){
+    var s = String(part == null ? "" : part).replace(/^0+(?=\d)/, "");
+    if (s.charAt(0) === ".") s = "0" + s;
+    if (s.indexOf(".") >= 0) s = s.replace(/0+$/, "").replace(/\.$/, "");
+    return s || "0";
+  }
+  function normDrugName(name){
+    var text = String(name == null ? "" : name);
+    try { if (text.normalize) text = text.normalize("NFKC"); } catch(e){}
+    text = text.toLowerCase().replace(/[\s\u00a0\u200b\u200c\u200d\ufeff]+/g, "");
+    text = text.split("μg").join("mcg").split("µg").join("mcg");
+    text = text.replace(/(\d),(?=\d)/g, "$1");
+    for (var w = 0; w < DRUG_UNIT_RES.length; w++) text = text.replace(DRUG_UNIT_RES[w][0], DRUG_UNIT_RES[w][1]);
+    var tokens = [], re = new RegExp(DRUG_STRENGTH_SRC, "g"), m;
+    while ((m = re.exec(text)) !== null){
+      var parts = m[1].split("/"), unit = m[2];
+      for (var k = 0; k < parts.length; k++) tokens.push(normDrugNumber(parts[k]) + unit);
+      if (!m[0].length) re.lastIndex++;
+    }
+    var base = text, guard = 0;
+    while (guard++ < 5){
+      var nxt = base.replace(/\([^()]*\)|\[[^\[\]]*\]|\{[^{}]*\}|<[^<>]*>/g, "");
+      if (nxt === base) break;
+      base = nxt;
+    }
+    base = base.replace(new RegExp(DRUG_STRENGTH_SRC, "g"), "").replace(/[^0-9a-z가-힣]/g, "");
+    if (!base && !tokens.length) return "";
+    return base + (tokens.length ? "|" + tokens.join(",") : "");
+  }
   function lastDispensedData(){
     var d = (KPI_DATA && KPI_DATA.lastDispensed) || null;
     if (!d || typeof d !== "object") return null;
     if (!d.byCode || typeof d.byCode !== "object") return null;
     return d;
   }
+  function codeLookup(map, code){
+    if (!map || typeof map !== "object") return "";
+    var digits = String(code == null ? "" : code).replace(/\D/g, "");
+    if (!digits) return "";
+    var bare = digits.replace(/^0+/, "") || digits;
+    var cands = [digits, bare];
+    if (digits.length < 9) cands.push(("000000000" + digits).slice(-9));
+    if (bare.length < 9) cands.push(("000000000" + bare).slice(-9));
+    for (var i = 0; i < cands.length; i++){
+      if (Object.prototype.hasOwnProperty.call(map, cands[i])){
+        var d = validISODate(map[cands[i]]);
+        if (d) return d;
+      }
+    }
+    return "";
+  }
+  function stdLookup(map, gtin){
+    if (!map || typeof map !== "object") return "";
+    var digits = String(gtin == null ? "" : gtin).replace(/\D/g, "");
+    if (digits.length < 8) return "";
+    var bare = digits.replace(/^0+/, "") || digits;
+    var cands = [digits, bare];
+    for (var i = 0; i < cands.length; i++){
+      if (Object.prototype.hasOwnProperty.call(map, cands[i])){
+        var d = validISODate(map[cands[i]]);
+        if (d) return d;
+      }
+    }
+    return "";
+  }
+  function nameLookupLast(map, names){
+    if (!map || typeof map !== "object") return "";
+    var best = "";
+    for (var i = 0; i < names.length; i++){
+      var key = normDrugName(names[i]);
+      if (!key) continue;
+      if (Object.prototype.hasOwnProperty.call(map, key)){
+        var d = validISODate(map[key]);
+        if (d && (!best || d > best)) best = d;
+      }
+    }
+    return best;
+  }
   function lastDispensedOf(code){
     var d = lastDispensedData();
     if (!d) return "";
-    var digits = String(code || "").replace(/\D/g, "");
-    if (!digits) return "";
-    if (!Object.prototype.hasOwnProperty.call(d.byCode, digits)) return "";
-    return validISODate(d.byCode[digits]) || "";
+    return codeLookup(d.byCode, code);
+  }
+  /* 제품 하나의 PM+20 마지막 조제일 — 1순위 보험코드 → 2순위 표준코드 → 3순위 정규화 약품명 */
+  function matchLastDispensed(p){
+    var d = lastDispensedData();
+    if (!d) return { date: "", method: "" };
+    var date = codeLookup(d.byCode, p.code);
+    if (date) return { date: date, method: "보험코드" };
+    var gtins = [], names = [p.name];
+    for (var i = 0; i < p.items.length; i++){
+      var it = p.items[i];
+      if (it.gtin) gtins.push(it.gtin);
+      if (it.name) names.push(it.name);
+    }
+    var best = "";
+    for (var g = 0; g < gtins.length; g++){
+      var sd = stdLookup(d.byStdCode, gtins[g]);
+      if (sd && (!best || sd > best)) best = sd;
+    }
+    if (best) return { date: best, method: "표준코드" };
+    var nd = nameLookupLast(d.byName, names);
+    if (nd) return { date: nd, method: "약품명" };
+    return { date: "", method: "" };
   }
   function staleProducts(){
     var linked = !!lastDispensedData();
@@ -6116,7 +6222,7 @@
       if (!g){
         g = map[i.productKey] = { key: i.productKey, name: i.name, code: "", items: [], amount: 0, qty: 0,
                                   last: "", lastWholesaler: "", wholesalers: [], lots: 0, boughtDays: 0,
-                                  lastDispensed: "", dispDays: null };
+                                  lastDispensed: "", dispDays: null, dispMethod: "", staleKind: "" };
         order.push(g);
       }
       g.items.push(i);
@@ -6132,12 +6238,16 @@
       if (!p.last) continue;
       p.boughtDays = Math.round((today - parseISO(p.last)) / DAY);
       if (linked){
-        p.lastDispensed = lastDispensedOf(p.code);
+        var m = matchLastDispensed(p);
+        p.lastDispensed = m.date;
+        p.dispMethod = m.method;
         if (p.lastDispensed){
           p.dispDays = Math.max(0, Math.round((today - parseISO(p.lastDispensed)) / DAY));
           if (p.dispDays < STALE_DAYS) continue;      /* 최근 6개월 안에 조제됨 → 악성재고 아님 */
+          p.staleKind = "aged";
         } else {
           p.dispDays = null;                           /* 조제 기록 없음 */
+          p.staleKind = p.code ? "no_record" : "need_code";   /* 코드가 없으면 악성 단정 안 함 */
         }
       } else {
         p.lastDispensed = "";
@@ -6149,9 +6259,13 @@
     }
     if (linked){
       out.sort(function(a, b){
-        var aNo = (a.dispDays === null), bNo = (b.dispDays === null);
-        if (aNo !== bNo) return aNo ? -1 : 1;              /* 조제 기록 없음 먼저 */
-        if (!aNo && a.dispDays !== b.dispDays) return b.dispDays - a.dispDays;   /* 경과일 큰 순 */
+        var an = (a.staleKind === "need_code"), bn = (b.staleKind === "need_code");
+        if (an !== bn) return an ? 1 : -1;              /* 코드 확인 필요는 맨 뒤 */
+        if (!an){
+          var aNo = (a.dispDays === null), bNo = (b.dispDays === null);
+          if (aNo !== bNo) return aNo ? -1 : 1;              /* 조제 기록 없음 먼저 */
+          if (!aNo && a.dispDays !== b.dispDays) return b.dispDays - a.dispDays;   /* 경과일 큰 순 */
+        }
         return (b.amount - a.amount) || (b.boughtDays - a.boughtDays) || (a.name < b.name ? -1 : (a.name > b.name ? 1 : 0));
       });
     } else {
@@ -6159,7 +6273,8 @@
     }
     return out;
   }
-  function staleCount(){ return staleProducts().length; }
+  /* 악성재고 후보 수 — '코드 확인 필요'는 단정할 수 없으므로 세지 않는다 */
+  function staleCount(){ return staleProducts().filter(function(p){ return p.staleKind !== "need_code"; }).length; }
   function staleBannerHTML(linked){
     if (linked) return "";
     return '<div class="stalewait" role="status" style="border:1px solid #e0a800;background:#fff8e1;color:#5c4500;border-radius:12px;padding:12px 14px;margin-bottom:10px;font-size:13px;line-height:1.6">'
@@ -6169,29 +6284,36 @@
   }
   function staleCardHTML(p){
     var linked = !!lastDispensedData();
+    var needCode = linked && p.staleKind === "need_code";
     var ids = p.items.map(function(x){ return x.id; });
     var idAttr = ' data-id="' + esc(ids[0]) + '"' + (ids.length > 1 ? ' data-ids="' + esc(ids.join(" ")) + '"' : "");
-    var dispCell, dispBadge;
+    var dispCell, dispBadge, matchBadge = "";
     if (!linked){
       dispCell = '<div><span class="k">마지막 조제</span><span class="v">—</span><span class="x">PM+20 조제 자료 연동 전(임시)</span></div>';
       dispBadge = '<span class="badge q">임시 후보 · 사입 ' + p.boughtDays + '일 경과</span>';
+    } else if (needCode){
+      dispCell = '<div><span class="k">마지막 조제</span><span class="v">확인 불가</span><span class="x">보험코드 없음 · 표준코드·약품명으로 찾지 못함</span></div>';
+      dispBadge = '<span class="badge off">코드 확인 필요</span>';
     } else if (p.dispDays === null){
-      dispCell = '<div><span class="k">마지막 조제</span><span class="v">조제 기록 없음</span><span class="x">최근 1년 내 조제 기록 없음</span></div>';
+      dispCell = '<div><span class="k">마지막 조제</span><span class="v">조제 기록 없음</span><span class="x">보험·표준·약품명 모두 최근 1년 조제 없음</span></div>';
       dispBadge = '<span class="badge q">최근 1년 내 조제 기록 없음</span>';
     } else {
       dispCell = '<div><span class="k">마지막 조제</span><span class="v">' + fmtDate(p.lastDispensed) + '</span><span class="x">' + p.dispDays + '일 전 · PM+20</span></div>';
       dispBadge = '<span class="badge sent">마지막 조제 ' + p.dispDays + '일 전</span>';
     }
     if (linked && p.dispDays !== null) dispBadge += '<span class="badge q">6개월+</span>';
+    if (linked && p.dispMethod) matchBadge = '<span class="badge m" title="PM+20 마지막 조제일과 맞춘 기준">매칭 · ' + esc(p.dispMethod) + '</span>';
+    var gtin0 = "";
+    for (var gi = 0; gi < p.items.length; gi++){ if (p.items[gi].gtin){ gtin0 = p.items[gi].gtin; break; } }
     var wh = p.lastWholesaler || p.wholesalers[0] || "도매상 미기재";
     var whSuffix = p.wholesalers.length > 1 ? ' 외 ' + (p.wholesalers.length - 1) + '곳' : '';
     return ''
-      + '<article class="card stale-card" data-u="normal"' + idAttr + (ids.length > 1 ? ' data-merge="' + ids.length + '"' : '') + '>'
+      + '<article class="card stale-card" data-u="normal"' + idAttr + (ids.length > 1 ? ' data-merge="' + ids.length + '"' : '') + (needCode ? ' data-need-code="1"' : '') + '>'
       +   '<div class="card-top">'
       +     '<div class="card-title">'
-      +       '<div class="badges">' + dispBadge + '<span class="badge q">🐢 악성재고</span></div>'
+      +       '<div class="badges">' + dispBadge + matchBadge + (needCode ? '' : '<span class="badge q">🐢 악성재고</span>') + '</div>'
       +       '<h2>' + esc(p.name) + '</h2>'
-      +       '<div class="sub">보험코드 <b>' + esc(p.code || "—") + '</b> · 사입 <b>' + p.items.length + '건</b> · 로트 <b>' + p.lots + '</b></div>'
+      +       '<div class="sub">보험코드 <b>' + esc(p.code || "—") + '</b>' + (gtin0 ? ' · 표준코드 <b>' + esc(gtin0) + '</b>' : '') + ' · 사입 <b>' + p.items.length + '건</b> · 로트 <b>' + p.lots + '</b></div>'
       +     '</div>'
       +   '</div>'
       +   '<div class="facts">'
@@ -6206,36 +6328,59 @@
   }
   function staleHTML(){
     var linked = !!lastDispensedData();
-    var prods = staleProducts();
+    var allProds = staleProducts();
+    var prods = linked ? allProds.filter(function(p){ return p.staleKind !== "need_code"; }) : allProds;
+    var needList = linked ? allProds.filter(function(p){ return p.staleKind === "need_code"; }) : [];
     var total = prods.reduce(function(s, p){ return s + p.amount; }, 0);
+    var needTotal = needList.reduce(function(s, p){ return s + p.amount; }, 0);
     var noRec = linked ? prods.filter(function(p){ return p.dispDays === null; }).length : 0;
+    var mTitle = 0, mStd = 0, mName = 0;
+    for (var mi = 0; mi < prods.length; mi++){
+      if (prods[mi].dispMethod === "보험코드") mTitle++;
+      else if (prods[mi].dispMethod === "표준코드") mStd++;
+      else if (prods[mi].dispMethod === "약품명") mName++;
+    }
     var d = linked ? lastDispensedData() : null;
     var stamp = d && d.updatedAt ? String(d.updatedAt).slice(0, 16).replace("T", " ") : "";
     var html = staleBannerHTML(linked)
       + '<div class="vhead stalehead">'
       + '<h2>🐢 악성재고</h2>'
       + (linked
-          ? '<p>심평원 사입 이력과 PM+20 조제 기록을 비교했어요 — <b>최근 1년 내 조제 기록이 없거나</b> <b>마지막 조제일이 6개월(180일) 이상</b> 지난 품목입니다. 금액과 상관없이 모두 보여 드려요. 소진 처리하시면 바로 빠져요.</p>'
+          ? '<p>심평원 사입 이력과 PM+20 조제 기록을 비교했어요 — <b>최근 1년 내 조제 기록이 없거나</b> <b>마지막 조제일이 6개월(180일) 이상</b> 지난 품목입니다. 보험코드가 없으면 <b>표준코드 → 약품명</b> 순으로 찾습니다. 금액과 상관없이 모두 보여 드려요. 소진 처리하시면 바로 빠져요.</p>'
           : '<p>아직 PM+20 조제 자료가 없어 <b>임시 후보</b>만 보여 드려요 — 최근 사입 ' + STALE_WAIT_PURCHASE_DAYS + '일이 지난 약을 금액 큰 순서로 추렸습니다. 조제 자료가 연결되면 실제 악성재고만 남깁니다.</p>')
       + '<div class="vmeta"><span>후보 <b>' + prods.length + '</b>개</span>'
       + (linked ? '<span>최근 1년 내 조제 기록 없음 <b>' + noRec + '</b>개</span>' : '')
+      + (linked && prods.length ? '<span>매칭 보험코드 <b>' + mTitle + '</b> · 표준코드 <b>' + mStd + '</b> · 약품명 <b>' + mName + '</b></span>' : '')
+      + (linked ? '<span>코드 확인 필요 <b>' + needList.length + '</b>개' + (needList.length ? ' · ' + fmtWon(needTotal) : '') + '</span>' : '')
       + '<span>누적 사입액(3년) <b>' + fmtWon(total) + '</b></span>'
       + (stamp ? '<span>PM+20 조제 <b>' + esc(stamp) + '</b> 기준</span>' : '')
       + '</div></div>';
-    if (!prods.length){
+    if (!allProds.length){
       return html + '<div class="empty"><b>악성재고가 없습니다</b>'
         + (linked ? '최근 6개월 안에 조제됐거나 이미 소진 · 반품 처리된 약만 남아 있습니다.'
                   : '최근 ' + STALE_WAIT_PURCHASE_DAYS + '일 안에 사입한 약만 남아 있습니다.') + '</div>';
     }
     var limit = Math.max(1, ui.limit || PAGE);
-    var shown = prods.slice(0, limit);
-    var head = '<div class="list-head"><span>목록 <b>' + prods.length + '</b>개</span>'
-      + '<span>· ' + (linked ? '최근 1년 내 조제 기록 없음 → 오래된 조제 순' : '금액 큰 순 (임시)') + '</span>'
-      + '<span>· ' + shown.length + '개 표시</span></div>';
-    html += head + shown.map(staleCardHTML).join("");
-    if (prods.length > shown.length){
+    var shownCands = prods.slice(0, limit);
+    var shownNeed = needList.slice(0, Math.max(0, limit - shownCands.length));
+    var shownCount = shownCands.length + shownNeed.length;
+    var totalCount = prods.length + needList.length;
+    if (linked && !prods.length){
+      html += '<div class="empty"><b>악성재고 후보가 없습니다</b>최근 6개월 안에 조제됐거나 이미 소진 · 반품 처리된 약만 남아 있습니다.</div>';
+    } else if (shownCands.length){
+      html += '<div class="list-head"><span>목록 <b>' + prods.length + '</b>개</span>'
+        + '<span>· ' + (linked ? '최근 1년 내 조제 기록 없음 → 오래된 조제 순' : '금액 큰 순 (임시)') + '</span>'
+        + (linked && needList.length ? '<span>· 코드 확인 필요 ' + needList.length + '개는 아래</span>' : '')
+        + '<span>· ' + shownCount + '개 표시</span></div>'
+        + shownCands.map(staleCardHTML).join("");
+    }
+    if (shownNeed.length){
+      html += '<div class="stale-sep"><b>❓ 코드 확인 필요 ' + needList.length + '개</b> — 보험코드가 없고 표준코드·약품명으로도 PM+20 조제 이력을 찾지 못한 품목입니다. <b>최근 1년 조제 없음(악성)으로 단정하지 않습니다.</b></div>'
+        + shownNeed.map(staleCardHTML).join("");
+    }
+    if (totalCount > shownCount){
       html += '<div class="more">'
-        + '<button class="btn" type="button" data-stale="more">더보기 — ' + shown.length + ' / ' + prods.length + '개</button>'
+        + '<button class="btn" type="button" data-stale="more">더보기 — ' + shownCount + ' / ' + totalCount + '개</button>'
         + '</div>';
     }
     return html;
