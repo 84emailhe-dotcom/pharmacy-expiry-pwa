@@ -471,6 +471,9 @@
   .facts .v.warn{color:var(--red)}
   .facts .v.soon{color:var(--amber)}
   .facts .v.good{color:var(--green)}
+  /* ✅ 심평원 확정 카드 — 반품 보고 수량(큰 값)과 사입 당시(작은 참고 줄) */
+  .facts .retqty .v{font-size:16px}
+  .facts .retqty.manual .v{font-family:var(--sans);font-size:13px;letter-spacing:-.01em;line-height:1.4}
   /* 3개월 관리가 꺼진 일반 약은 반품 마감 칸 없이 3칸 — 금액·수량이 한 줄을 다 쓴다 */
   .facts.no-return > div:last-child{grid-column:1 / -1}
   /* 유효기한 칸 — 누르면 입력·수정 시트가 열린다 */
@@ -4246,6 +4249,96 @@
     return '<button class="btn small ghost" type="button" data-act="reopen"' + idAttr + '>확정 취소</button>';
   }
 
+  /* =======================================================
+     ✅ 심평원 확정 카드의 '반품 보고 수량'
+     · 그 카드에 매칭된 심평원 반품 보고(접수번호·보고일·로트)의 실제 보고 줄(들)을 모아
+       카드의 표준코드와 같은 규격 줄은 합산해 'N통', 다른 표준코드(다른 포장 규격) 줄은
+       규격을 알면 '28T 2통', 모르면 '낱개 55' 로 적는다.
+     · 매칭된 보고 줄이 없는 수동 확정 건은 빈 글자 — 화면에서 '수동 확정 (반품 보고 미확인)'으로 적는다.
+     ======================================================= */
+  var _verReportIdxCache = null, _verReportIdxFor = null;
+  function verifiedReportRowsByKey(v){
+    if (_verReportIdxFor === v) return _verReportIdxCache;
+    var by = {};
+    var reports = (v && v.allReports) || (v && v.reports) || [];
+    for (var i = 0; i < reports.length; i++){
+      var r = reports[i];
+      if (!r) continue;
+      var key = String(r.reportNo || "") + "|" + String(r.returnedOn || "") + "|" + normLot(r.lot || "");
+      if (!by[key]) by[key] = [];
+      by[key].push(r);
+    }
+    _verReportIdxFor = v; _verReportIdxCache = by;
+    return by;
+  }
+  var _verMatchByItemCache = null, _verMatchByItemFor = null;
+  function verifiedReportByItemId(v){
+    if (_verMatchByItemFor === v) return _verMatchByItemCache;
+    var by = {}, matches = (v && v.matches) || [];
+    for (var i = 0; i < matches.length; i++){
+      var m = matches[i];
+      if (m && m.item && m.report) by[m.item.id] = m.report;
+    }
+    _verMatchByItemFor = v; _verMatchByItemCache = by;
+    return by;
+  }
+  function verifiedReturnQty(members){
+    var v = verification();
+    var repByItem = verifiedReportByItemId(v);
+    var rowsByKey = verifiedReportRowsByKey(v);
+    var reportsAll = (v && v.allReports) || (v && v.reports) || [];
+    var parts = [], seenRep = {};
+    for (var a = 0; a < members.length; a++){
+      var it = members[a];
+      var rep = repByItem[it.id];
+      if (!rep){
+        /* verification()은 만료 정리된 약을 빼고 대조한다 — 검색으로 올라온 만료 정리된 확정 건은
+           같은 규칙(로트·표준/약품코드·보고일 ≥ 사입일)으로 직접 찾아 반품 보고 수량을 적는다. */
+        var _bi = bestReport(it, reportsAll, [], { allowUsed: true });
+        if (_bi !== null) rep = reportsAll[_bi];
+      }
+      if (!rep) continue;
+      var key = String(rep.reportNo || "") + "|" + String(rep.returnedOn || "") + "|" + normLot(rep.lot || "");
+      if (seenRep[key]) continue;
+      seenRep[key] = true;
+      var rows = rowsByKey[key] || [];
+      var sameQty = 0, others = [], otherBy = {};
+      var itGtin = normDigits(it.gtin);
+      for (var j = 0; j < rows.length; j++){
+        var r = rows[j];
+        if (!reportMatch(it, r)) continue;
+        var q = +r.qty || 0;
+        if (q <= 0) continue;
+        var rGtin = normDigits(r.gtin);
+        if (!rGtin || !itGtin || rGtin === itGtin){ sameQty += q; continue; }
+        if (!otherBy[rGtin]){ otherBy[rGtin] = { gtin: r.gtin, qty: 0 }; others.push(otherBy[rGtin]); }
+        otherBy[rGtin].qty += q;
+      }
+      if (sameQty > 0) parts.push(sameQty + "통");
+      for (var o = 0; o < others.length; o++){
+        var pk = packUnitNumber(PACK_UNITS[String(others[o].gtin || "").trim()]);
+        parts.push(pk > 1 ? (pk + "T " + others[o].qty + "통") : ("낱개 " + others[o].qty));
+      }
+    }
+    return parts.join(" · ");
+  }
+  function amountQtyCellHTML(i, members, merged){
+    /* ✅ 심평원 확정 탭에서만 — 큰 칸을 '반품 보고 수량'으로, 사입 금액·수량은 작은 참고 줄로 */
+    if (ui.tab === "verified" && i.isVerified){
+      /* 검색으로 같이 올라오는 관리 대상·반품 진행중 카드는 기존 금액·수량 그대로 둔다 */
+      var buyAmt = merged ? groupAmount({items:members}) : i.amount;
+      var buyQty = merged ? groupQty({items:members}) : i.qty;
+      var buyLine = '<span class="x">사입 당시: ' + buyQty + '통 · ' + fmtWon(buyAmt) + '</span>';
+      var repTxt = verifiedReturnQty(members);
+      if (repTxt){
+        return '<div class="retqty"><span class="k">반품 보고 수량</span><span class="v">' + esc(repTxt) + '</span>' + buyLine + '</div>';
+      }
+      return '<div class="retqty manual"><span class="k">반품 보고 수량</span><span class="v">수동 확정 (반품 보고 미확인)</span>' + buyLine + '</div>';
+    }
+    var _ga=merged?groupAmount({items:members}):i.amount,_gq=merged?groupQty({items:members}):i.qty,_gu=_gq>0?Math.round(_ga/_gq):(i.price||0);
+    return '<div><span class="k">금액 · 수량</span><span class="v">'+fmtWon(_ga)+'</span><span class="x">'+(merged?((_gu?'1통 '+fmtWon(_gu)+' · ':'')+'총 '+_gq+'개 · '+members.length+'건 합산'):('1통 '+fmtWonPlain(i.price)+' · '+i.qty+'개'))+'</span></div>';
+  }
+
   function cardHTML(i, group){
     var members = (group && group.items && group.items.length) ? group.items : [i];
     var merged = members.length > 1;
@@ -4323,7 +4416,7 @@
       +     '<div><span class="k">사입일</span><span class="v">' + fmtDate(i.bought) + '</span><span class="x">' + esc(merged ? (wss[0] || "") + (wss.length > 1 ? " 외 " + (wss.length - 1) + "곳" : "") + " · 사입 " + members.length + "건" : i.wholesaler) + '</span></div>'
       +     (i.isFocus ? '<div><span class="k">반품 마감</span><span class="v ' + priceClass(i) + '">' + fmtDate(i.returnDeadline) + '</span></div>' : '')
       +     expiryCellHTML(i, merged ? ids : null)
-      +     (function(){var _ga=merged?groupAmount({items:members}):i.amount,_gq=merged?groupQty({items:members}):i.qty,_gu=_gq>0?Math.round(_ga/_gq):(i.price||0);return '<div><span class="k">금액 · 수량</span><span class="v">'+fmtWon(_ga)+'</span><span class="x">'+(merged?((_gu?'1통 '+fmtWon(_gu)+' · ':'')+'총 '+_gq+'개 · '+members.length+'건 합산'):('1통 '+fmtWonPlain(i.price)+' · '+i.qty+'개'))+'</span></div>';})()
+      +     amountQtyCellHTML(i, members, merged)
       +   '</div>'
       +   '<div class="rail-wrap">' + railHTML(i) + '</div>'
       +   '<div class="card-foot">'
@@ -5991,7 +6084,7 @@
        · 제품(약가코드 · 약품명)별로 PM+20 마지막 조제일(최근 1년 · KPI_DATA.lastDispensed)을 찾는다.
        · (최근 1년 내 조제 기록 없음) 이거나 마지막 조제일로부터 180일(6개월) 이상 지난 품목만 후보.
        · 금액 조건 없음 — 사입금액이 작거나 0원이어도 모두 보여 준다.
-       · 정렬: 조제 기록 없음 먼저 → 경과일 큰 순 → 참고 사입금액 큰 순.
+       · 정렬: 조제 기록 없음 먼저 → 경과일 큰 순 → 누적 사입액(3년) 큰 순.
        · PM+20 조제 자료가 아직 없으면(연동 대기) 배너를 크게 띄우고 임시 후보
          (최근 사입 180일 경과 · 금액 큰 순)를 보여 준다 — 임시 데이터임을 숨기지 않는다.
      ======================================================= */
@@ -6104,7 +6197,7 @@
       +   '<div class="facts">'
       +     dispCell
       +     '<div><span class="k">마지막 사입</span><span class="v">' + fmtDate(p.last) + '</span><span class="x">' + esc(wh + whSuffix) + ' · ' + p.boughtDays + '일 전</span></div>'
-      +     '<div><span class="k">참고 사입금액</span><span class="v">' + fmtWon(p.amount) + '</span><span class="x">총 ' + p.qty + '개 · 필터 아님</span></div>'
+      +     '<div><span class="k">누적 사입액(3년)</span><span class="v">' + fmtWon(p.amount) + '</span><span class="x">총 ' + p.qty + '개 · 필터 아님</span></div>'
       +   '</div>'
       +   '<div class="card-foot">'
       +     '<button class="btn small ghost" type="button" data-act="deplete"' + idAttr + ' title="이미 다 쓴 약이면 재고 소진으로 빼 둡니다 — 위의 \'재고 소진\'에서 되돌릴 수 있어요">재고 소진</button>'
@@ -6126,7 +6219,7 @@
           : '<p>아직 PM+20 조제 자료가 없어 <b>임시 후보</b>만 보여 드려요 — 최근 사입 ' + STALE_WAIT_PURCHASE_DAYS + '일이 지난 약을 금액 큰 순서로 추렸습니다. 조제 자료가 연결되면 실제 악성재고만 남깁니다.</p>')
       + '<div class="vmeta"><span>후보 <b>' + prods.length + '</b>개</span>'
       + (linked ? '<span>최근 1년 내 조제 기록 없음 <b>' + noRec + '</b>개</span>' : '')
-      + '<span>참고 사입금액 <b>' + fmtWon(total) + '</b></span>'
+      + '<span>누적 사입액(3년) <b>' + fmtWon(total) + '</b></span>'
       + (stamp ? '<span>PM+20 조제 <b>' + esc(stamp) + '</b> 기준</span>' : '')
       + '</div></div>';
     if (!prods.length){
